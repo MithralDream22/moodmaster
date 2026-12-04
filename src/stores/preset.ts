@@ -2,13 +2,21 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { v4 as uuid } from 'uuid';
 
+import type { Layers } from './sound';
+
 interface PresetStore {
-  addPreset: (label: string, sounds: Record<string, number>) => void;
+  addPreset: (
+    label: string,
+    sounds: Record<string, number>,
+    layers?: Layers,
+  ) => void;
   changeName: (id: string, newName: string) => void;
   deletePreset: (id: string) => void;
   presets: Array<{
     id: string;
     label: string;
+    /** Soundscape and noise generator settings (optional, newer presets) */
+    layers?: Layers;
     sounds: Record<string, number>;
   }>;
 }
@@ -16,8 +24,10 @@ interface PresetStore {
 export const usePresetStore = create<PresetStore>()(
   persist(
     (set, get) => ({
-      addPreset(label: string, sounds: Record<string, number>) {
-        set({ presets: [{ id: uuid(), label, sounds }, ...get().presets] });
+      addPreset(label, sounds, layers) {
+        set({
+          presets: [{ id: uuid(), label, layers, sounds }, ...get().presets],
+        });
       },
 
       changeName(id: string, newName: string) {

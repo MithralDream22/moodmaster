@@ -9,7 +9,6 @@
 
 html {
   scroll-behavior: smooth;
-  scrollbar-gutter: stable;
 }
 
 body {
@@ -17,7 +16,7 @@ body {
   font-size: var(--font-base);
   color: var(--color-foreground);
   background-color: var(--color-background);
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
 select option {

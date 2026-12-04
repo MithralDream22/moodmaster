@@ -13,6 +13,7 @@ export function New({ onSaved }: { onSaved?: () => void }) {
 
   const noSelected = useSoundStore(state => state.noSelected());
   const sounds = useSoundStore(state => state.sounds);
+  const getLayers = useSoundStore(state => state.getLayers);
   const addPreset = usePresetStore(state => state.addPreset);
   const showSnackbar = useSnackbar();
 
@@ -31,7 +32,7 @@ export function New({ onSaved }: { onSaved?: () => void }) {
         _sounds[id] = sounds[id].volume;
       });
 
-    addPreset(label, _sounds);
+    addPreset(label, _sounds, getLayers());
     showSnackbar('Mix saved.');
 
     setName('');
@@ -62,7 +63,9 @@ export function New({ onSaved }: { onSaved?: () => void }) {
       </form>
 
       {noSelected && (
-        <p className={styles.noSelected}>Select some sounds to save a mix.</p>
+        <p className={styles.noSelected}>
+          Add a soundscape, noise or some sounds to save a mix.
+        </p>
       )}
     </div>
   );

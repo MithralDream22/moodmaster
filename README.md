@@ -25,6 +25,16 @@
 - Open-source and self-hostable with Docker.
 - And much more!
 
+### Generative layers (this fork)
+
+- **Soundscapes**: six generative soundscapes (Focus, Deep Focus, Study, Relax, Meditate, Sleep) synthesized live with Web Audio. Harmony, melody and rhythm are generated continuously, so nothing repeats. They follow the time of day (brighter and busier by day, darker and sparser at night), and Sleep winds down over its first 30 minutes. Density and tone are adjustable.
+- **Noise generator**: procedural noise in any colour from deep brown (−12 dB/oct) to violet (+6 dB/oct) and beyond, with presets (brown, pink, grey, white, blue, violet, soft violet, violet band), low/high cut, equal-loudness (grey) shaping and stereo width. Generated in an AudioWorklet, so it never loops. Levels are loudness-matched across colours.
+- **Tinnitus tuning**: a matching tone to find your tinnitus pitch, then a notch or boost around it. The tuning is kept when you switch colours.
+- **Anti-repetition for samples**: per-sound *Drift* (slight pitch/speed wander), *Gaps* (random silence between repeats, with a fresh pitch offset each time), *Wander* (slow stereo movement) alongside *Swell*. Loops also start at a random point. Settings stay with the sound.
+- **Mixer layout**: sidebar navigation, a persistent mixer with every active layer, master volume, save/share/shuffle/clear. On narrower screens the mixer becomes a drawer with a now-playing bar; on phones navigation moves to a bottom bar.
+
+All audio runs through one shared graph (`src/lib/audio/`) with a master gain, a sleep-timer fade stage and a soft limiter.
+
 ## Self-Hosting
 
 ### 1. Run with Docker

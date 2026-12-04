@@ -16,11 +16,50 @@ import { sounds } from '@/data/sounds';
 
 import styles from './shared.module.css';
 
+import type { Layers } from '@/stores/sound';
+import { getSoundscape } from '@/lib/audio/soundscape/definitions';
+import { DEFAULT_SOUNDSCAPE_SETTINGS } from '@/lib/audio/soundscape/engine';
+import { DEFAULT_NOISE_PARAMS, NOISE_PRESETS } from '@/lib/audio/noise/design';
+
+function parseLayers(raw: string | null): Layers {
+  if (!raw) return {};
+
+  try {
+    const parsed = JSON.parse(raw) as Layers;
+    const layers: Layers = {};
+
+    if (parsed.soundscape && getSoundscape(parsed.soundscape.id)) {
+      layers.soundscape = {
+        id: parsed.soundscape.id,
+        settings: {
+          ...DEFAULT_SOUNDSCAPE_SETTINGS,
+          ...parsed.soundscape.settings,
+        },
+        volume: Number(parsed.soundscape.volume) || 0.6,
+      };
+    }
+
+    if (parsed.noise && typeof parsed.noise === 'object') {
+      layers.noise = {
+        params: { ...DEFAULT_NOISE_PARAMS, ...parsed.noise.params },
+        preset: String(parsed.noise.preset ?? 'custom'),
+        swell: Boolean(parsed.noise.swell),
+        volume: Number(parsed.noise.volume) || 0.5,
+      };
+    }
+
+    return layers;
+  } catch {
+    return {};
+  }
+}
+
 export function SharedModal() {
   const override = useSoundStore(state => state.override);
   const showSnackbar = useSnackbar();
 
   const [isOpen, setIsOpen] = useState(false);
+  const [sharedLayers, setSharedLayers] = useState<Layers>({});
   const [sharedSounds, setSharedSounds] = useState<
     Array<{
       id: string;
@@ -60,9 +99,12 @@ export function SharedModal() {
           }
         });
 
-        if (_sharedSounds.length) {
+        const layers = parseLayers(searchParams.get('layers'));
+
+        if (_sharedSounds.length || layers.noise || layers.soundscape) {
           setIsOpen(true);
           setSharedSounds(_sharedSounds);
+          setSharedLayers(layers);
         }
       } catch {
         return;
@@ -79,7 +121,7 @@ export function SharedModal() {
       newSounds[sound.id] = sound.volume;
     });
 
-    override(newSounds);
+    override(newSounds, false, sharedLayers);
     setIsOpen(false);
     showSnackbar('Done! You can now play the new selection.');
   };
@@ -98,6 +140,18 @@ export function SharedModal() {
         </div>
       </ModalHeader>
       <div className={styles.sounds}>
+        {sharedLayers.soundscape && (
+          <div className={styles.sound}>
+            {getSoundscape(sharedLayers.soundscape.id)?.label} soundscape
+          </div>
+        )}
+        {sharedLayers.noise && (
+          <div className={styles.sound}>
+            {NOISE_PRESETS.find(p => p.id === sharedLayers.noise?.preset)
+              ?.label ?? 'Custom'}{' '}
+            noise
+          </div>
+        )}
         {sharedSounds.map(sound => (
           <div className={styles.sound} key={sound.id}>
             {sound.label}

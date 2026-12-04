@@ -72,7 +72,7 @@ export function SleepTimerModal({ onClose, show }: SleepTimerModalProps) {
     if (timeLeft === 0) {
       setRunning(false);
 
-      dispatch(FADE_OUT, { duration: 1000 });
+      dispatch(FADE_OUT, { duration: 8000 });
 
       setTimeSpent(0);
 

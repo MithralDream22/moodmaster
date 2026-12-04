@@ -1,0 +1,147 @@
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 22px 12px 18px;
+  overflow-y: auto;
+  border-right: 1px solid var(--color-border);
+}
+
+.brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 0 10px 24px;
+  font-family: var(--font-heading);
+  font-size: var(--font-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+
+  & img {
+    display: block;
+  }
+}
+
+:root[data-theme='light'] .brand img {
+  filter: invert(1);
+}
+
+.primary,
+.tools,
+.categories {
+  list-style: none;
+}
+
+.primary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  font-size: var(--font-sm);
+  color: var(--color-foreground-subtle);
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+
+  & svg {
+    flex-shrink: 0;
+    font-size: 18px;
+  }
+
+  & span:first-of-type {
+    flex: 1;
+  }
+
+  &:hover {
+    color: var(--color-foreground);
+    background: var(--color-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+
+  &.active {
+    font-weight: 500;
+    color: var(--color-foreground);
+    background: var(--color-selected-surface);
+  }
+}
+
+.categories {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0 8px 39px;
+}
+
+.category {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 5px 10px 5px 0;
+  font-size: var(--font-xsm);
+  color: var(--color-foreground-subtler);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: none;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--color-foreground);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+  }
+}
+
+.count {
+  min-width: 20px;
+  padding: 1px 6px;
+  font-size: var(--font-2xsm);
+  font-weight: 500;
+  color: var(--color-inverted-foreground);
+  text-align: center;
+  background: var(--color-inverted-background);
+  border-radius: 100px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  background: var(--color-foreground);
+  border-radius: 50%;
+}
+
+.orb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.toolsHeading {
+  padding: 22px 10px 8px;
+  font-size: var(--font-xsm);
+  color: var(--color-foreground-subtler);
+}
+
+.tools {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}

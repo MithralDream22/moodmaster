@@ -1,0 +1,241 @@
+.row {
+  display: flex;
+  gap: 14px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.icon,
+.orb,
+.swatch {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+}
+
+.icon {
+  font-size: 18px;
+  color: var(--color-foreground-subtle);
+  background: var(--color-surface-hover);
+  border-radius: 8px;
+}
+
+.orb {
+  border-radius: 50%;
+}
+
+.orbLive {
+  animation: breathe 9s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(0.88);
+    filter: saturate(1.25);
+  }
+}
+
+.swatch {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+    background-image: radial-gradient(
+      rgb(0 0 0 / 22%) 0.6px,
+      transparent 0.8px
+    );
+    background-size: 3px 3px;
+  }
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 24px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  font-size: var(--font-sm);
+  font-weight: 500;
+  color: var(--color-foreground);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  border: none;
+
+  &:is(button) {
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+  }
+}
+
+.display {
+  font-family: var(--font-display);
+  font-size: var(--font-md);
+  font-weight: 500;
+}
+
+.kind {
+  font-size: var(--font-2xsm);
+  color: var(--color-foreground-subtler);
+}
+
+.detail {
+  margin-top: -4px;
+  font-size: var(--font-xsm);
+  color: var(--color-foreground-subtle);
+}
+
+.remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  font-size: 15px;
+  color: var(--color-foreground-subtler);
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: 50%;
+
+  &:hover {
+    color: var(--color-foreground);
+    background: var(--color-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip,
+.tune {
+  height: 26px;
+  padding: 0 10px;
+  font-size: var(--font-2xsm);
+  color: var(--color-foreground-subtle);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 100px;
+
+  &:hover:not(:disabled) {
+    color: var(--color-foreground);
+    border-color: var(--color-selected-border);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.tune {
+  display: flex;
+  align-items: center;
+  padding: 0 7px;
+  font-size: 14px;
+}
+
+.chipActive {
+  color: var(--color-inverted-foreground);
+  background: var(--color-inverted-background);
+  border-color: var(--color-inverted-background);
+
+  &:hover:not(:disabled) {
+    color: var(--color-inverted-foreground);
+    background: var(--color-inverted-background-hover);
+  }
+}
+
+.tuning {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  margin-top: 2px;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+}
+
+.param {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  & > span {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--font-xsm);
+    color: var(--color-foreground-subtle);
+  }
+
+  & em {
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-foreground);
+  }
+}
+
+.hint {
+  font-size: var(--font-2xsm);
+  line-height: 1.5;
+  color: var(--color-foreground-subtler);
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbLive,
+  .spin {
+    animation: none;
+  }
+}

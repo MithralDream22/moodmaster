@@ -21,6 +21,9 @@ interface ShareLinkModalProps {
 export function ShareLinkModal({ onClose, show }: ShareLinkModalProps) {
   const [isMounted, setIsMounted] = useState(false);
   const sounds = useSoundStore(state => state.sounds);
+  const noise = useSoundStore(state => state.noise);
+  const soundscape = useSoundStore(state => state.soundscape);
+  const getLayers = useSoundStore(state => state.getLayers);
   const { copy, copying } = useCopy();
 
   const selected = useMemo(() => {
@@ -43,14 +46,20 @@ export function ShareLinkModal({ onClose, show }: ShareLinkModalProps) {
     return JSON.stringify(object);
   }, [selected]);
 
+  const layers = useMemo(() => {
+    const value = getLayers();
+    if (!value.noise && !value.soundscape) return '';
+    return `&layers=${encodeURIComponent(JSON.stringify(value))}`;
+  }, [getLayers, noise, soundscape]); // eslint-disable-line
+
   const url = useMemo(() => {
     if (!isMounted)
-      return `https://moodist.app/?share=${encodeURIComponent(string)}`;
+      return `https://moodist.app/?share=${encodeURIComponent(string)}${layers}`;
 
     return `${window.location.protocol}//${
       window.location.host
-    }/?share=${encodeURIComponent(string)}`;
-  }, [string, isMounted]);
+    }/?share=${encodeURIComponent(string)}${layers}`;
+  }, [string, layers, isMounted]);
 
   useEffect(() => setIsMounted(true), []);
 
@@ -58,7 +67,7 @@ export function ShareLinkModal({ onClose, show }: ShareLinkModalProps) {
     <Modal show={show} onClose={onClose}>
       <ModalHeader>
         <div>
-          <ModalTitle>Share your sound selection!</ModalTitle>
+          <ModalTitle>Share your mix</ModalTitle>
           <ModalDescription>
             Copy and send the following link to the person you want to share
             your selection with.
