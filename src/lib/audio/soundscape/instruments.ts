@@ -508,7 +508,7 @@ export function hat(
   pan: number,
 ) {
   const { ctx } = synth;
-  const length = open ? 0.28 : 0.05;
+  const length = open ? 0.16 : 0.045;
   const source = noiseBurst(synth, at, length);
   const highpass = createFilter(ctx);
   const band = createFilter(ctx);
@@ -517,12 +517,13 @@ export function hat(
 
   highpass.type = 'highpass';
   highpass.frequency.value = 7000;
-  band.type = 'peaking';
-  band.frequency.value = 10500;
-  band.gain.value = 6;
+  // Gentle dip at the top instead of a boost: softer, less hissy hats.
+  band.type = 'highshelf';
+  band.frequency.value = 11000;
+  band.gain.value = -6;
   panner.pan.value = pan;
 
-  amp.gain.setValueAtTime(velocity * 1.8, at);
+  amp.gain.setValueAtTime(velocity * 1.15, at);
   amp.gain.setTargetAtTime(0, at + 0.002, length / 4);
 
   if (synth.light) {

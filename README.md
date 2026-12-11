@@ -25,7 +25,7 @@ Every change here was judged against a few rules:
 
 - **Generative soundscapes**, in the spirit of Endel: Focus, Deep Focus, Study, Relax, Meditate and Sleep. They're synthesized live in the browser, so they never loop. They follow the time of day (brighter and busier by day, darker and sparser at night), and Sleep winds down over its first 30 minutes. Density, tone and tempo are adjustable.
 - **Deep Focus beats**: soft electronic grooves in three styles (Minimal, Arpeggio, Downtempo) with an adjustable tempo of 56–140 bpm, or off for the drone alone.
-- **Noise generator** in place of short noise loops: any colour from deep brown to violet, with presets including soft violet and violet band. It never loops and is volume-matched across colours. Adjustable low and high cut, equal-loudness (grey) shaping and stereo width.
+- **Noise generator** in place of Moodist's short recorded noise loops, which are removed. Old presets and share links that used them switch to the matching generator colour automatically. The generator offers any colour from deep brown to violet, with presets including soft violet and violet band. It never loops and is volume-matched across colours. Adjustable low and high cut, equal-loudness (grey) shaping and stereo width.
 - **Tinnitus tuning**: a quiet matching tone to find your tinnitus pitch, then a notch or a boost in the noise around it. Your tuning is kept when you change colour.
 - **Sleep aid**: a calm voice in the background from your own list of YouTube videos (audiobooks, readings, slow commentary). Each time you add it, a video starts at a random point between 10% and 79% of its length, fades in, and hands over to another video when it ends.
 

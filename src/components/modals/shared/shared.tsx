@@ -16,7 +16,7 @@ import { sounds } from '@/data/sounds';
 
 import styles from './shared.module.css';
 
-import type { Layers } from '@/stores/sound';
+import { legacyNoiseLayer, type Layers } from '@/stores/sound';
 import { getSoundscape } from '@/lib/audio/soundscape/definitions';
 import { DEFAULT_SOUNDSCAPE_SETTINGS } from '@/lib/audio/soundscape/engine';
 import { DEFAULT_NOISE_PARAMS, NOISE_PRESETS } from '@/lib/audio/noise/design';
@@ -104,6 +104,8 @@ export function SharedModal() {
         });
 
         const layers = parseLayers(searchParams.get('layers'));
+        // Links made before the noise generator used recorded noise.
+        if (!layers.noise) layers.noise = legacyNoiseLayer(parsed);
 
         if (_sharedSounds.length || layers.noise || layers.soundscape) {
           setIsOpen(true);

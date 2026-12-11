@@ -1,5 +1,5 @@
 /**
- * Generative soundscape definitions — Moodist's take on Endel's
+ * Generative soundscape definitions — Moodmaster's take on Endel's
  * Focus / Relax / Sleep style adaptive soundscapes.
  *
  * Each soundscape is a recipe for the generative engine (engine.ts): a mode,
@@ -161,7 +161,7 @@ export const SOUNDSCAPES: Array<SoundscapeDefinition> = [
     pulse: null,
     reverb: { decay: 7, mix: 0.45 },
     short: 'Synth beats, drone',
-    texture: { level: 0.16, type: 'air' },
+    texture: { level: 0.06, type: 'air' },
     tonics: [48, 49, 50],
     tones: {
       level: 0.24,

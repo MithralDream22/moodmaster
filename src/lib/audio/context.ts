@@ -1,5 +1,5 @@
 /**
- * Shared Web Audio graph for every layer Moodist plays (samples, the noise
+ * Shared Web Audio graph for every layer Moodmaster plays (samples, the noise
  * generator and generative soundscapes).
  *
  *   layer → layer bus → master gain (global volume) → fade gain (sleep timer)

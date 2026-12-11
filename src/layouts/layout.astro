@@ -14,10 +14,16 @@ interface Props {
   title?: string;
 }
 
-const title = Astro.props.title || 'Moodist: Ambient Sounds for Focus and Calm';
+const title =
+  Astro.props.title || 'Moodmaster: Ambient Sounds for Focus and Calm';
 const description =
   Astro.props.description ||
-  `Moodist is a free and open-source ambient sound generator featuring ${count()} carefully curated sounds. Create your ideal atmosphere for relaxation, focus, or creativity with this versatile tool.`;
+  `Moodmaster is a free, open-source ambient sound mixer built on Moodist: generative soundscapes, a noise generator with violet noise and tinnitus tuning, ${count()} recorded sounds and a sleep aid, with as little friction as possible.`;
+
+// Absolute URLs for link previews, when the site URL is known at build time.
+const siteUrl = Astro.site
+  ? new URL(import.meta.env.BASE_URL, Astro.site).href
+  : null;
 ---
 
 <!doctype html>
@@ -58,10 +64,10 @@ const description =
 
     <meta content={title} property="og:title" />
     <meta content={description} property="og:description" />
-    <meta content="Moodist" property="og:site_name" />
-    <meta content="https://moodist.app" property="og:url" />
+    <meta content="Moodmaster" property="og:site_name" />
+    {siteUrl && <meta content={siteUrl} property="og:url" />}
     <meta content="website" property="og:type" />
-    <meta content="https://moodist.app/og.png" property="og:image" />
+    {siteUrl && <meta content={`${siteUrl}og.png`} property="og:image" />}
 
     <meta content="summary_large_image" name="twitter:card" />
 

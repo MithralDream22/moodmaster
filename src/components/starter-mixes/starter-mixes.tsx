@@ -4,7 +4,8 @@ import { RiPlayListFill } from 'react-icons/ri/index';
 import { Popover } from 'radix-ui';
 
 import { usePresetStore } from '@/stores/preset';
-import { useSoundStore } from '@/stores/sound';
+import { useSoundStore, type Layers } from '@/stores/sound';
+import { paramsForPreset } from '@/lib/audio/noise/design';
 import { useCloseListener } from '@/hooks/use-close-listener';
 
 import styles from './starter-mixes.module.css';
@@ -12,12 +13,21 @@ import styles from './starter-mixes.module.css';
 const starterMixes: Array<{
   name: string;
   description: string;
+  layers?: Layers;
   sounds: Record<string, number>;
 }> = [
   {
     name: 'Deep focus',
     description: 'Brown noise · Light rain',
-    sounds: { 'brown-noise': 0.5, 'light-rain': 0.35 },
+    layers: {
+      noise: {
+        params: paramsForPreset('brown'),
+        preset: 'brown',
+        swell: false,
+        volume: 0.5,
+      },
+    },
+    sounds: { 'light-rain': 0.35 },
   },
   {
     name: 'Rainy café',
@@ -40,9 +50,9 @@ export function StarterMixes() {
 
   useCloseListener(useCallback(() => setOpen(false), []));
 
-  const playMix = (sounds: Record<string, number>) => {
+  const playMix = (sounds: Record<string, number>, layers?: Layers) => {
     if (locked) return;
-    override(sounds, true);
+    override(sounds, true, layers);
     play();
     setOpen(false);
   };
@@ -73,7 +83,7 @@ export function StarterMixes() {
                 className={styles.mix}
                 disabled={locked}
                 key={mix.name}
-                onClick={() => playMix(mix.sounds)}
+                onClick={() => playMix(mix.sounds, mix.layers)}
               >
                 <span className={styles.mixText}>
                   <strong>{mix.name}</strong>
@@ -92,7 +102,7 @@ export function StarterMixes() {
                     className={styles.mix}
                     disabled={locked}
                     key={preset.id}
-                    onClick={() => playMix(preset.sounds)}
+                    onClick={() => playMix(preset.sounds, preset.layers)}
                   >
                     <span className={styles.mixText}>
                       <strong>{preset.label || 'Untitled mix'}</strong>
