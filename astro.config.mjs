@@ -3,7 +3,13 @@ import { defineConfig, fontProviders } from 'astro/config';
 import react from '@astrojs/react';
 import AstroPWA from '@vite-pwa/astro';
 
+// Served from a sub-path on GitHub Pages (e.g. /moodmaster/); '/' everywhere else.
+const base = (process.env.BASE_PATH || '/').replace(/\/?$/, '/');
+const site = process.env.SITE_URL || undefined;
+
 export default defineConfig({
+  base,
+  site,
   fonts: [
     {
       cssVariable: '--font-inter',
@@ -40,22 +46,22 @@ export default defineConfig({
         icons: [
           ...[72, 128, 144, 152, 192, 256, 512].map(size => ({
             sizes: `${size}x${size}`,
-            src: `/assets/pwa/${size}.png`,
+            src: `${base}assets/pwa/${size}.png`,
             type: 'image/png',
           })),
         ],
         name: 'Moodist',
         orientation: 'any',
-        scope: '/',
+        scope: base,
         short_name: 'Moodist',
-        start_url: '/',
+        start_url: base,
         theme_color: '#09090b',
       },
       registerType: 'prompt',
       workbox: {
         globPatterns: ['**/*'],
         maximumFileSizeToCacheInBytes: Number.MAX_SAFE_INTEGER,
-        navigateFallback: '/',
+        navigateFallback: base,
       },
     }),
   ],

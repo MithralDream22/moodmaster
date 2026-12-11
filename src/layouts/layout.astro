@@ -5,6 +5,7 @@ import { Font } from 'astro:assets';
 import { Reload } from '@/components/reload';
 
 import { count } from '@/lib/sounds';
+import { getAssetPath } from '@/helpers/path';
 
 import '@/styles/global.css';
 
@@ -46,7 +47,7 @@ const description =
           ?.setAttribute('content', theme === 'dark' ? '#18181b' : '#fafafa');
       })();
     </script>
-    <link href="/favicon.svg" rel="icon" type="image/svg+xml" />
+    <link href={getAssetPath('/favicon.svg')} rel="icon" type="image/svg+xml" />
     <Font cssVariable="--font-inter" preload={[{ weight: 400 }]} />
     <Font cssVariable="--font-inter-tight" />
     <Font cssVariable="--font-fraunces" preload />
