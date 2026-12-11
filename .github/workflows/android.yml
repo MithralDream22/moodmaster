@@ -31,22 +31,23 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
 
       - uses: android-actions/setup-android@v3
 
-      - run: pnpm install --frozen-lockfile
+      - name: Install dependencies
+        run: bash .github/scripts/report.sh install pnpm install --frozen-lockfile
 
       - name: Build the web app for Android
-        run: pnpm build
+        run: bash .github/scripts/report.sh web-build pnpm build
         env:
           CAPACITOR: '1'
 
       - name: Copy it into the Android project
-        run: pnpm exec cap sync android
+        run: bash .github/scripts/report.sh cap-sync pnpm exec cap sync android
 
       # Signing: a permanent key from repository secrets if one is set up;
       # otherwise a key generated once and kept in the Actions cache, so
@@ -90,7 +91,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease \
+          bash ../.github/scripts/report.sh gradle ./gradlew --no-daemon assembleRelease \
             -PversionCode=${{ github.run_number }} \
             -PversionName=1.0.${{ github.run_number }} \
             -Pandroid.injected.signing.store.file=$HOME/.moodmaster-signing/release.jks \
