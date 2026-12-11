@@ -36,7 +36,9 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      - name: Checkpoint
+        run: |
+          echo "::notice title=checkpoint::toolchain ready (java $(java -version 2>&1 | head -1), ANDROID_HOME=${ANDROID_HOME:-unset})"
 
       - name: Install dependencies
         run: bash .github/scripts/report.sh install pnpm install --frozen-lockfile
