@@ -2,9 +2,13 @@ name: Build Android app
 
 # Builds Moodmaster as a native Android app (Capacitor) and publishes the APK
 # as a GitHub release, so it can be downloaded and installed on a phone.
+#
+# Runs on pushes to android/* branches, or by hand (Actions -> Build Android
+# app -> Run workflow). It doesn't run on every push to main, so a build can't
+# accidentally be signed with a different key than the installed app.
 on:
   push:
-    branches: [main, 'android/**']
+    branches: ['android/**']
   workflow_dispatch:
 
 permissions:
@@ -74,7 +78,7 @@ jobs:
             printf '%s' "$KEYSTORE_PASSWORD" > ~/.moodmaster-signing/store-password
             printf '%s' "${KEY_ALIAS:-moodmaster}" > ~/.moodmaster-signing/alias
             printf '%s' "${KEY_PASSWORD:-$KEYSTORE_PASSWORD}" > ~/.moodmaster-signing/key-password
-            echo "Using the permanent signing key from repository secrets."
+            echo "::notice title=signing::Using the permanent signing key from repository secrets."
           elif [ ! -f ~/.moodmaster-signing/release.jks ]; then
             PASS=$(openssl rand -hex 24)
             keytool -genkeypair -v -keystore ~/.moodmaster-signing/release.jks \
@@ -84,9 +88,9 @@ jobs:
             printf '%s' "$PASS" > ~/.moodmaster-signing/store-password
             printf '%s' "moodmaster" > ~/.moodmaster-signing/alias
             printf '%s' "$PASS" > ~/.moodmaster-signing/key-password
-            echo "Generated a new signing key (kept in the Actions cache)."
+            echo "::notice title=signing::Generated a new signing key (kept in the Actions cache)."
           else
-            echo "Reusing the cached signing key."
+            echo "::notice title=signing::Reusing the cached signing key."
           fi
 
       - name: Build the APK
