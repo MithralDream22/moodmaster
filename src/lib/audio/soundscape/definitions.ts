@@ -9,9 +9,40 @@
 
 export type ToneTimbre = 'glass' | 'bell' | 'keys' | 'bowl' | 'mallet';
 export type TextureType = 'none' | 'air' | 'waves';
+export type BeatStyle = 'off' | 'minimal' | 'arpeggio' | 'downtempo';
+
+export const BEAT_STYLES: Array<{
+  description: string;
+  id: BeatStyle;
+  label: string;
+}> = [
+  {
+    description: 'Steady four-on-the-floor kick, offbeat hats, rolling bass',
+    id: 'minimal',
+    label: 'Minimal',
+  },
+  {
+    description:
+      'Constant sixteenth-note synth sequence with a slowly opening filter',
+    id: 'arpeggio',
+    label: 'Arpeggio',
+  },
+  {
+    description: 'Half-time broken beat, swung hats, syncopated bass',
+    id: 'downtempo',
+    label: 'Downtempo',
+  },
+  { description: 'Just the drone and harmony', id: 'off', label: 'Off' },
+];
 
 export interface SoundscapeDefinition {
   bass: { level: number; mode: 'root' | 'drone' };
+  /** Electronic drums, bass and synth sequence on a 16th-note grid */
+  beats?: {
+    bpm: number;
+    defaultStyle: BeatStyle;
+    level: number;
+  };
   /** Seconds between chord changes [min, max] */
   chordDuration: [number, number];
   /** Scale degree (0-based) → weight. Markov-ish: never repeats the same chord twice */
@@ -108,13 +139,14 @@ export const SOUNDSCAPES: Array<SoundscapeDefinition> = [
     windDownMinutes: null,
   },
   {
-    bass: { level: 0.25, mode: 'drone' },
+    bass: { level: 0.2, mode: 'drone' },
+    beats: { bpm: 108, defaultStyle: 'minimal', level: 0.34 },
     chordDuration: [26, 42],
     chords: { 0: 4, 3: 2, 6: 1.5, 2: 1 },
-    colors: ['#3e8fb0', '#2a3f5f', '#9ccfd8'],
+    colors: ['#3e8fb0', '#1d2b4a', '#7de2d1'],
     delay: { feedback: 0.45, mix: 0.2, time: 0.9 },
     description:
-      'Minimal and constant: a low drone, slowly shifting harmony and sparse distant tones for long, uninterrupted sessions.',
+      'Minimal electronic: a steady synth groove over a low drone and slowly shifting harmony. Pick a beat style and set the tempo.',
     id: 'deep-focus',
     label: 'Deep Focus',
     mode: DORIAN,
@@ -128,7 +160,7 @@ export const SOUNDSCAPES: Array<SoundscapeDefinition> = [
     },
     pulse: null,
     reverb: { decay: 7, mix: 0.45 },
-    short: 'Minimal drone, sparse',
+    short: 'Synth beats, drone',
     texture: { level: 0.16, type: 'air' },
     tonics: [48, 49, 50],
     tones: {

@@ -418,3 +418,223 @@ export function getImpulse(ctx: AudioContext, decay: number) {
 
   return buffer;
 }
+
+/* ------------------------------------------------------- electronic kit */
+
+const whiteCache = new WeakMap<BaseAudioContext, AudioBuffer>();
+
+function getWhiteNoise(ctx: AudioContext) {
+  const cached = whiteCache.get(ctx);
+  if (cached) return cached;
+
+  const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+  whiteCache.set(ctx, buffer);
+  return buffer;
+}
+
+function noiseBurst(synth: Synth, at: number, duration: number) {
+  const source = synth.ctx.createBufferSource();
+  const buffer = getWhiteNoise(synth.ctx);
+  source.buffer = buffer;
+  source.start(at, Math.random() * (buffer.duration - duration - 0.01));
+  source.stop(at + duration + 0.01);
+  synth.track(source);
+  return source;
+}
+
+/** Soft, round kick: a sine swept down from ~110 Hz with a tiny click. */
+export function kick(
+  synth: Synth,
+  out: AudioNode,
+  at: number,
+  velocity: number,
+) {
+  const { ctx, track } = synth;
+  const osc = ctx.createOscillator();
+  const amp = ctx.createGain();
+
+  osc.frequency.setValueAtTime(110, at);
+  osc.frequency.exponentialRampToValueAtTime(44, at + 0.11);
+  amp.gain.setValueAtTime(0, at);
+  amp.gain.linearRampToValueAtTime(velocity * 0.7, at + 0.003);
+  amp.gain.setTargetAtTime(0, at + 0.02, 0.085);
+
+  osc.connect(amp).connect(out);
+  osc.start(at);
+  osc.stop(at + 0.6);
+  track(osc);
+  osc.onended = () => amp.disconnect();
+
+  const click = noiseBurst(synth, at, 0.008);
+  const clickFilter = ctx.createBiquadFilter();
+  const clickGain = ctx.createGain();
+  clickFilter.type = 'highpass';
+  clickFilter.frequency.value = 2500;
+  clickGain.gain.value = velocity * 0.12;
+  click.connect(clickFilter).connect(clickGain).connect(out);
+}
+
+/** Closed (short) or open (longer) hi-hat from filtered noise. */
+export function hat(
+  synth: Synth,
+  out: AudioNode,
+  at: number,
+  velocity: number,
+  open: boolean,
+  pan: number,
+) {
+  const { ctx } = synth;
+  const length = open ? 0.28 : 0.05;
+  const source = noiseBurst(synth, at, length);
+  const highpass = ctx.createBiquadFilter();
+  const band = ctx.createBiquadFilter();
+  const amp = ctx.createGain();
+  const panner = ctx.createStereoPanner();
+
+  highpass.type = 'highpass';
+  highpass.frequency.value = 7000;
+  band.type = 'peaking';
+  band.frequency.value = 10500;
+  band.gain.value = 6;
+  panner.pan.value = pan;
+
+  amp.gain.setValueAtTime(velocity * 1.8, at);
+  amp.gain.setTargetAtTime(0, at + 0.002, length / 4);
+
+  source
+    .connect(highpass)
+    .connect(band)
+    .connect(amp)
+    .connect(panner)
+    .connect(out);
+  source.onended = () => panner.disconnect();
+}
+
+/** Soft clap: three quick noise bursts and a short tail. */
+export function clap(
+  synth: Synth,
+  out: AudioNode,
+  at: number,
+  velocity: number,
+) {
+  const { ctx } = synth;
+  const filter = ctx.createBiquadFilter();
+  const amp = ctx.createGain();
+
+  filter.type = 'bandpass';
+  filter.frequency.value = 1400;
+  filter.Q.value = 0.9;
+  filter.connect(amp).connect(out);
+  amp.gain.value = velocity;
+
+  [0, 0.011, 0.023].forEach((offset, i) => {
+    const t = at + offset;
+    const burst = noiseBurst(synth, t, i === 2 ? 0.22 : 0.012);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(1, t);
+    env.gain.setTargetAtTime(0, t + 0.001, i === 2 ? 0.05 : 0.004);
+    burst.connect(env).connect(filter);
+  });
+
+  setTimeout(
+    () => amp.disconnect(),
+    Math.max(0, (at - ctx.currentTime + 1) * 1000),
+  );
+}
+
+/** Short filtered saw bass with a sine sub underneath. */
+export function synthBass(
+  synth: Synth,
+  out: AudioNode,
+  midi: number,
+  at: number,
+  length: number,
+  velocity: number,
+  cutoff: number,
+) {
+  const { ctx, track } = synth;
+  const saw = ctx.createOscillator();
+  const sub = ctx.createOscillator();
+  const subGain = ctx.createGain();
+  const filter = ctx.createBiquadFilter();
+  const amp = ctx.createGain();
+  const f = mtof(midi);
+
+  saw.type = 'sawtooth';
+  saw.frequency.value = f;
+  sub.frequency.value = f;
+  subGain.gain.value = 0.8;
+
+  filter.type = 'lowpass';
+  filter.Q.value = 3;
+  filter.frequency.setValueAtTime(cutoff * 2.5, at);
+  filter.frequency.setTargetAtTime(cutoff * 0.6, at, length / 3);
+
+  amp.gain.setValueAtTime(0, at);
+  amp.gain.linearRampToValueAtTime(velocity, at + 0.006);
+  amp.gain.setValueAtTime(velocity * 0.8, at + length * 0.7);
+  amp.gain.linearRampToValueAtTime(0, at + length);
+
+  saw.connect(filter);
+  sub.connect(subGain).connect(filter);
+  filter.connect(amp).connect(out);
+
+  for (const source of [saw, sub]) {
+    source.start(at);
+    source.stop(at + length + 0.02);
+    track(source);
+  }
+
+  saw.onended = () => amp.disconnect();
+}
+
+/** Resonant synth pluck for arpeggios and stabs. */
+export function pluck(
+  synth: Synth,
+  out: AudioNode,
+  midi: number,
+  at: number,
+  velocity: number,
+  cutoff: number,
+  decay: number,
+  pan: number,
+) {
+  const { ctx, track } = synth;
+  const filter = ctx.createBiquadFilter();
+  const amp = ctx.createGain();
+  const panner = ctx.createStereoPanner();
+  const f = mtof(midi);
+
+  filter.type = 'lowpass';
+  filter.Q.value = 6;
+  filter.frequency.setValueAtTime(Math.min(16000, cutoff * 3.5), at);
+  filter.frequency.setTargetAtTime(cutoff, at, decay / 3);
+
+  amp.gain.setValueAtTime(0, at);
+  amp.gain.linearRampToValueAtTime(velocity, at + 0.004);
+  amp.gain.setTargetAtTime(0, at + 0.004, decay / 2.5);
+
+  panner.pan.value = pan;
+
+  const oscillators = [-7, 7].map((detune, i) => {
+    const osc = ctx.createOscillator();
+    osc.type = i === 0 ? 'sawtooth' : 'square';
+    osc.frequency.value = f;
+    osc.detune.value = detune;
+    osc.connect(filter);
+    return osc;
+  });
+
+  filter.connect(amp).connect(panner).connect(out);
+
+  for (const osc of oscillators) {
+    osc.start(at);
+    osc.stop(at + decay * 3 + 0.05);
+    track(osc);
+  }
+
+  oscillators[0].onended = () => panner.disconnect();
+}

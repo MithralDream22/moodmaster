@@ -15,11 +15,11 @@ import {
 import { Slider } from '@/components/slider';
 import { StarterMixes } from '@/components/starter-mixes/starter-mixes';
 import { NoiseRow, SampleRow, SoundscapeRow } from './rows';
+import { SleepTimerControl } from './sleep-timer-control';
 
 import { sounds as soundCatalog } from '@/data/sounds';
 import { useSoundStore } from '@/stores/sound';
 import { useSettingsStore } from '@/stores/settings';
-import { useSleepTimerStore } from '@/stores/sleep-timer';
 import { dispatch } from '@/lib/event';
 import { OPEN_MODAL, OPEN_PRESETS } from '@/constants/events';
 import { cn } from '@/helpers/styles';
@@ -50,7 +50,6 @@ export function Mixer({ onClose, onNavigate }: MixerProps) {
 
   const globalVolume = useSettingsStore(state => state.globalVolume);
   const setGlobalVolume = useSettingsStore(state => state.setGlobalVolume);
-  const sleepTimerActive = useSleepTimerStore(state => state.active);
 
   useHotkeys(
     'shift+space',
@@ -162,15 +161,7 @@ export function Mixer({ onClose, onNavigate }: MixerProps) {
       </div>
 
       <div className={styles.footer}>
-        {sleepTimerActive && (
-          <button
-            className={styles.timer}
-            type="button"
-            onClick={() => dispatch(OPEN_MODAL, { name: 'sleepTimer' })}
-          >
-            Sleep timer is running
-          </button>
-        )}
+        <SleepTimerControl />
         <div className={styles.footerActions}>
           <button
             disabled={noSelected || locked}
