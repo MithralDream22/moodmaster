@@ -8,9 +8,9 @@ interface TimerProps {
 
 export function BreathingExerciseModal({ onClose, show }: TimerProps) {
   return (
-    <Modal show={show} onClose={onClose}>
+    <Modal show={show} wide onClose={onClose}>
       <ModalHeader>
-        <ModalTitle>Breathing Exercise</ModalTitle>
+        <ModalTitle>Breathing</ModalTitle>
       </ModalHeader>
       <Exercise />
     </Modal>

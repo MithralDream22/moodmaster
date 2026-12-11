@@ -18,6 +18,7 @@ import {
 } from '@/lib/audio/context';
 import { SampleVoice } from '@/lib/audio/sample-voice';
 import { getNoiseVoice, getSoundscapePlayer } from '@/lib/audio/players';
+import { SleepTimerRunner } from './sleep-timer-runner';
 
 /**
  * Headless playback layer. Every audible thing is driven from the store
@@ -170,6 +171,7 @@ export function AudioEngine() {
       )}
       <NoisePlayer />
       <SoundscapePlayer />
+      <SleepTimerRunner />
     </>
   );
 }

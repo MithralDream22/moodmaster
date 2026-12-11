@@ -4,10 +4,13 @@ import { TbAdjustmentsHorizontal, TbLoader2, TbX } from 'react-icons/tb/index';
 import { Slider } from '@/components/slider';
 import { useSoundStore, VARIATION_DEFAULTS } from '@/stores/sound';
 import { useLoadingStore } from '@/stores/loading';
-import { getSoundscape } from '@/lib/audio/soundscape/definitions';
+import { BEAT_STYLES, getSoundscape } from '@/lib/audio/soundscape/definitions';
 import { getSoundscapePlayer } from '@/lib/audio/players';
 import { NOISE_PRESETS } from '@/lib/audio/noise/design';
-import type { SoundscapeInfo } from '@/lib/audio/soundscape/engine';
+import {
+  TEMPO_RANGE,
+  type SoundscapeInfo,
+} from '@/lib/audio/soundscape/engine';
 import { cn } from '@/helpers/styles';
 import { noiseLabel } from './summary';
 
@@ -161,6 +164,69 @@ export function SoundscapeRow({ onOpen }: { onOpen: () => void }) {
                 onChange={density => setSettings({ density })}
               />
             </label>
+            {(def.beats || def.pulse) && (
+              <label className={styles.param}>
+                <span>
+                  Tempo{' '}
+                  <em>
+                    {Math.round(
+                      soundscape.settings.bpm?.[def.id] ??
+                        def.beats?.bpm ??
+                        def.pulse?.bpm ??
+                        72,
+                    )}{' '}
+                    bpm
+                  </em>
+                </span>
+                <Slider
+                  ariaLabel="Tempo"
+                  max={TEMPO_RANGE[1]}
+                  min={TEMPO_RANGE[0]}
+                  step={1}
+                  value={
+                    soundscape.settings.bpm?.[def.id] ??
+                    def.beats?.bpm ??
+                    def.pulse?.bpm ??
+                    72
+                  }
+                  onChange={bpm =>
+                    setSettings({
+                      bpm: { ...soundscape.settings.bpm, [def.id]: bpm },
+                    })
+                  }
+                />
+              </label>
+            )}
+            {def.beats && (
+              <div className={styles.param}>
+                <span>Beat</span>
+                <div className={styles.chips}>
+                  {BEAT_STYLES.map(style => {
+                    const current =
+                      soundscape.settings.beat?.[def.id] ??
+                      def.beats?.defaultStyle;
+
+                    return (
+                      <Chip
+                        active={current === style.id}
+                        key={style.id}
+                        title={style.description}
+                        onClick={() =>
+                          setSettings({
+                            beat: {
+                              ...soundscape.settings.beat,
+                              [def.id]: style.id,
+                            },
+                          })
+                        }
+                      >
+                        {style.label}
+                      </Chip>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <label className={styles.param}>
               <span>
                 Tone <em>{toneLabel(soundscape.settings.brightness)}</em>

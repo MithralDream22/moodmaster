@@ -17,20 +17,26 @@
 import { getAudioGraph, rampParam, resumeAudio } from '../context';
 import {
   getSoundscape,
+  type BeatStyle,
   type SoundscapeDefinition,
   type TextureType,
 } from './definitions';
 import {
   bassVoice,
+  clap,
   drone,
   getImpulse,
   getNoiseBuffer,
   getWaves,
+  hat,
+  kick,
   padVoice,
   playTone,
+  pluck,
   rand,
   type Sustained,
   type Synth,
+  synthBass,
 } from './instruments';
 
 export interface SoundscapeSettings {
@@ -38,15 +44,31 @@ export interface SoundscapeSettings {
   brightness: number;
   /** Follow the time of day */
   circadian: boolean;
+  /** Beat style per soundscape id (soundscapes with beats only) */
+  beat: Record<string, BeatStyle>;
+  /** Tempo per soundscape id, overriding its default */
+  bpm: Record<string, number>;
   /** 0..1, 0.5 = as designed */
   density: number;
 }
 
 export const DEFAULT_SOUNDSCAPE_SETTINGS: SoundscapeSettings = {
+  beat: {},
+  bpm: {},
   brightness: 0.5,
   circadian: true,
   density: 0.5,
 };
+
+export const TEMPO_RANGE: [number, number] = [56, 140];
+
+interface BeatParts {
+  bass: boolean;
+  clap: boolean;
+  hats: boolean;
+  kick: boolean;
+  synth: boolean;
+}
 
 export interface SoundscapeInfo {
   bpm: number | null;
@@ -122,11 +144,32 @@ class SoundscapeInstance {
   private readonly delaySend: GainNode;
   private readonly buses: {
     bass: GainNode;
+    beatBass: GainNode;
+    drums: GainNode;
     pad: GainNode;
     pulse: GainNode;
+    synth: GainNode;
     texture: GainNode;
     tones: GainNode;
   };
+  /** Gains ducked by the kick for a gentle sidechain pump */
+  private readonly ducks: Array<GainNode> = [];
+  private delays: Array<DelayNode> = [];
+
+  private nextBeat = 0;
+  private beatStep = 0;
+  private parts: BeatParts = {
+    bass: true,
+    clap: true,
+    hats: true,
+    kick: true,
+    synth: true,
+  };
+  private ghostHats: Array<boolean> = [];
+  private synthGate: Array<boolean> = [];
+  private arpMode: 'up' | 'updown' | 'random' = 'up';
+  private arpIndex = 0;
+  private arpDirection = 1;
   private readonly sources = new Set<AudioScheduledSourceNode>();
 
   private timer: ReturnType<typeof setInterval> | null = null;
@@ -204,7 +247,13 @@ class SoundscapeInstance {
     this.delaySend = ctx.createGain();
     this.createDelay(ctx, this.delaySend, this.sum, this.reverbSend);
 
-    const bus = (dry: number, reverbAmount: number, delayAmount: number) => {
+    const bus = (
+      dry: number,
+      reverbAmount: number,
+      delayAmount: number,
+      duckable = false,
+      bypassTone = false,
+    ) => {
       const node = ctx.createGain();
       const dryGain = ctx.createGain();
       const reverbGain = ctx.createGain();
@@ -214,20 +263,38 @@ class SoundscapeInstance {
       reverbGain.gain.value = reverbAmount;
       delayGain.gain.value = delayAmount;
 
-      node.connect(dryGain).connect(this.sum);
-      node.connect(reverbGain).connect(this.reverbSend);
-      node.connect(delayGain).connect(this.delaySend);
+      let out: AudioNode = node;
+
+      if (duckable) {
+        const duck = ctx.createGain();
+        node.connect(duck);
+        this.ducks.push(duck);
+        out = duck;
+      }
+
+      // Drums skip the soundscape's tone filter so hats keep their air.
+      out.connect(dryGain).connect(bypassTone ? this.level : this.sum);
+      out.connect(reverbGain).connect(this.reverbSend);
+      out.connect(delayGain).connect(this.delaySend);
 
       return node;
     };
 
     this.buses = {
-      bass: bus(1, 0.1, 0),
-      pad: bus(0.85, 0.55, 0),
+      bass: bus(1, 0.1, 0, true),
+      beatBass: bus(1, 0.04, 0),
+      drums: bus(1, 0.1, 0, false, true),
+      pad: bus(0.85, 0.55, 0, true),
       pulse: bus(0.8, 0.3, def.delay.mix * 1.2),
-      texture: bus(1, 0.25, 0),
+      synth: bus(0.7, 0.35, 0.45),
+      texture: bus(1, 0.25, 0, true),
       tones: bus(0.65, 0.8, def.delay.mix * 2),
     };
+
+    const beatLevel = def.beats?.level ?? 0;
+    this.buses.drums.gain.value = beatLevel;
+    this.buses.beatBass.gain.value = beatLevel * 0.6;
+    this.buses.synth.gain.value = beatLevel * 0.75;
 
     this.buses.pad.gain.value = def.pad.level;
     this.buses.bass.gain.value = def.bass.level;
@@ -253,6 +320,7 @@ class SoundscapeInstance {
 
     left.delayTime.value = time;
     right.delayTime.value = time;
+    this.delays = [left, right];
     feedbackL.gain.value = feedback;
     feedbackR.gain.value = feedback;
     damp.type = 'lowpass';
@@ -311,9 +379,26 @@ class SoundscapeInstance {
     return Math.min(16000, Math.max(350, 6500 * this.brightnessFactor()));
   }
 
+  /** Current tempo: the user's setting, else the default (pulse follows the day). */
+  private tempo(): number | null {
+    const override = this.settings.bpm?.[this.def.id];
+
+    if (this.def.beats) return override ?? this.def.beats.bpm;
+    if (this.def.pulse) {
+      return override ?? this.def.pulse.bpm * this.tempoFactor();
+    }
+
+    return null;
+  }
+
   bpm() {
-    if (!this.def.pulse) return null;
-    return Math.round(this.def.pulse.bpm * this.tempoFactor());
+    const tempo = this.tempo();
+    return tempo === null ? null : Math.round(tempo);
+  }
+
+  beatStyle(): BeatStyle {
+    if (!this.def.beats) return 'off';
+    return this.settings.beat?.[this.def.id] ?? this.def.beats.defaultStyle;
   }
 
   info(): SoundscapeInfo {
@@ -358,6 +443,7 @@ class SoundscapeInstance {
     this.nextStep = at + 3;
     this.nextWave = at + 1;
     this.nextAir = at;
+    this.nextBeat = at + 1;
 
     if (this.def.bass.mode === 'drone') {
       let root = this.tonic;
@@ -415,7 +501,10 @@ class SoundscapeInstance {
 
     this.applyModulation();
 
-    while (this.nextChord < horizon) {
+    // With beats on, harmony changes land on bar lines (see scheduleBeat).
+    const quantised = this.beatStyle() !== 'off' && this.voicing.length > 0;
+
+    while (!quantised && this.nextChord < horizon) {
       this.changeChord(this.nextChord);
       const [min, max] = this.def.chordDuration;
       const slow = 1.25 - 0.25 * this.daylight();
@@ -429,8 +518,16 @@ class SoundscapeInstance {
       this.nextTone += Math.max(1.2, -Math.log(1 - Math.random()) / rate);
     }
 
+    if (this.def.beats) {
+      while (this.nextBeat < horizon) {
+        const stepDuration = 60 / (this.tempo() ?? 100) / 4;
+        this.scheduleBeat(this.nextBeat, stepDuration);
+        this.nextBeat += stepDuration;
+      }
+    }
+
     if (this.def.pulse) {
-      const stepDuration = 60 / (this.def.pulse.bpm * this.tempoFactor()) / 2;
+      const stepDuration = 60 / (this.tempo() ?? 72) / 2;
 
       while (this.nextStep < horizon) {
         this.schedulePulse(this.nextStep);
@@ -439,6 +536,221 @@ class SoundscapeInstance {
     }
 
     this.tickTexture(horizon);
+  }
+
+  /* ------------------------------------------------------------ beats */
+
+  /** Re-voice the groove every 8 bars so long sessions keep moving. */
+  private arrange(style: BeatStyle, bar: number) {
+    const density = Math.min(1.6, Math.max(0.35, this.densityFactor()));
+    const rotation = Math.floor(rand(0, 16));
+
+    this.parts = {
+      bass: bar === 0 || Math.random() < 0.88,
+      clap: style !== 'arpeggio' && Math.random() < 0.7,
+      hats: bar === 0 || Math.random() < 0.6 + 0.25 * density,
+      // An occasional 8-bar breakdown without the kick
+      kick: bar === 0 || Math.random() > 0.12,
+      synth: style === 'arpeggio' || Math.random() < 0.45 + 0.25 * density,
+    };
+
+    this.ghostHats = euclid(
+      Math.max(1, Math.round(rand(3, 6) * density)),
+      16,
+      rotation,
+    );
+
+    const synthHits =
+      style === 'arpeggio'
+        ? Math.min(16, Math.round(rand(10, 14) * Math.min(1.15, density)))
+        : Math.max(2, Math.round(rand(3, 5) * density));
+    this.synthGate = euclid(synthHits, 16, Math.floor(rand(0, 16)));
+
+    const modes = ['up', 'updown', 'random'] as const;
+    this.arpMode = modes[Math.floor(Math.random() * modes.length)];
+  }
+
+  /** Chord tones spread across a register, for the sequence and bass. */
+  private chordNotes(low: number, high: number) {
+    const pcs = new Set(this.chordTones.map(t => (this.tonic + t) % 12));
+    const notes: Array<number> = [];
+    for (let m = low; m <= high; m++) if (pcs.has(m % 12)) notes.push(m);
+    return notes;
+  }
+
+  private nextArpNote() {
+    const notes = this.chordNotes(57, 81);
+    if (!notes.length) return null;
+
+    if (this.arpMode === 'random') {
+      this.arpIndex = Math.floor(Math.random() * notes.length);
+    } else if (this.arpMode === 'updown') {
+      this.arpIndex += this.arpDirection;
+      if (this.arpIndex >= notes.length - 1 || this.arpIndex <= 0) {
+        this.arpDirection *= -1;
+      }
+    } else {
+      this.arpIndex += 1;
+    }
+
+    this.arpIndex =
+      ((this.arpIndex % notes.length) + notes.length) % notes.length;
+    return notes[this.arpIndex];
+  }
+
+  private root(low: number) {
+    let root = this.tonic + (this.chordTones[0] ?? 0);
+    while (root >= low + 12) root -= 12;
+    while (root < low) root += 12;
+    return root;
+  }
+
+  private duck(at: number, velocity: number) {
+    const depth = 1 - 0.42 * velocity;
+
+    for (const gain of this.ducks) {
+      gain.gain.setTargetAtTime(depth, at, 0.004);
+      gain.gain.setTargetAtTime(1, at + 0.03, 0.09);
+    }
+  }
+
+  private scheduleBeat(at: number, stepDuration: number) {
+    const style = this.beatStyle();
+    const step = this.beatStep % 16;
+    const bar = Math.floor(this.beatStep / 16);
+    this.beatStep++;
+
+    if (step === 0) {
+      // Harmony changes on the bar line when the groove is on.
+      if (
+        style !== 'off' &&
+        (this.voicing.length === 0 || at >= this.nextChord - 0.01)
+      ) {
+        this.changeChord(at);
+        const [min, max] = this.def.chordDuration;
+        // Round chord lengths to whole bars.
+        const barLength = stepDuration * 16;
+        const bars = Math.max(2, Math.round(rand(min, max) / barLength));
+        this.nextChord = at + bars * barLength;
+      }
+
+      if (bar % 8 === 0) this.arrange(style, bar);
+
+      // Tempo-synced dotted-eighth delay while the groove plays.
+      const delayTime =
+        style === 'off' ? this.def.delay.time : stepDuration * 3;
+      for (const delay of this.delays) {
+        delay.delayTime.setTargetAtTime(Math.min(3.5, delayTime), at, 0.4);
+      }
+    }
+
+    if (style === 'off') return;
+
+    const p = this.parts;
+    const swing =
+      style === 'downtempo' && step % 2 === 1 ? stepDuration * 0.2 : 0;
+    const t = at + swing;
+    const bright = Math.sqrt(this.brightnessFactor());
+    // Slow filter sweep over 32 bars
+    const sweep =
+      0.5 + 0.5 * Math.sin((2 * Math.PI * this.beatStep) / (16 * 32));
+    const synthCutoff = (650 + 2600 * sweep) * bright;
+    const bassCutoff = 320 * bright;
+    const { beatBass, drums, synth } = this.buses;
+    const s = this.synth;
+
+    const playKick = (velocity: number) => {
+      if (!p.kick) return;
+      kick(s, drums, t, velocity);
+      this.duck(t, velocity);
+    };
+
+    if (style === 'minimal') {
+      if (step % 4 === 0) playKick(0.85);
+      if (p.hats && step % 4 === 2)
+        hat(s, drums, t, 0.34, step === 14 && bar % 2 === 1, 0.15);
+      if (p.hats && this.ghostHats[step] && step % 4 !== 2) {
+        hat(s, drums, t, 0.1, false, rand(-0.4, 0.4));
+      }
+      if (p.clap && (step === 4 || step === 12)) clap(s, drums, t, 0.32);
+      if (p.bass && step % 4 === 2) {
+        const root = this.root(36);
+        const note = step === 14 && Math.random() < 0.3 ? root + 12 : root;
+        synthBass(s, beatBass, note, t, stepDuration * 1.7, 0.5, bassCutoff);
+      }
+      if (p.synth && this.synthGate[step]) {
+        const note = this.nextArpNote();
+        if (note)
+          pluck(s, synth, note, t, 0.32, synthCutoff, 0.2, rand(-0.5, 0.5));
+      }
+      return;
+    }
+
+    if (style === 'arpeggio') {
+      if (step % 4 === 0) playKick(step % 8 === 0 ? 0.8 : 0.55);
+      if (p.hats && step % 2 === 0)
+        hat(s, drums, t, step % 4 === 2 ? 0.26 : 0.12, false, 0.2);
+      if (p.bass && step % 8 === 0) {
+        synthBass(
+          s,
+          beatBass,
+          this.root(36),
+          t,
+          stepDuration * 7,
+          0.42,
+          bassCutoff * 0.8,
+        );
+      }
+      if (p.synth && this.synthGate[step]) {
+        const note = this.nextArpNote();
+        if (note) {
+          pluck(
+            s,
+            synth,
+            note,
+            t,
+            step % 4 === 0 ? 0.36 : 0.26,
+            synthCutoff,
+            0.13,
+            Math.sin(this.beatStep / 3) * 0.5,
+          );
+        }
+      }
+      return;
+    }
+
+    // Downtempo: half-time broken beat
+    if (step === 0) playKick(0.9);
+    if (step === 10) playKick(0.75);
+    if (step === 7 && Math.random() < 0.45) playKick(0.45);
+    if (p.clap && step === 8) clap(s, drums, t, 0.42);
+    if (p.hats) {
+      const accent = step % 4 === 2 ? 0.26 : step % 2 === 0 ? 0.16 : 0.09;
+      if (step % 2 === 0 || this.ghostHats[step]) {
+        hat(
+          s,
+          drums,
+          t,
+          accent,
+          step === 14 && Math.random() < 0.4,
+          rand(-0.3, 0.3),
+        );
+      }
+    }
+    if (p.bass) {
+      const root = this.root(36);
+      if (step === 0)
+        synthBass(s, beatBass, root, t, stepDuration * 3, 0.5, bassCutoff);
+      if (step === 3)
+        synthBass(s, beatBass, root, t, stepDuration, 0.35, bassCutoff);
+      if (step === 10)
+        synthBass(s, beatBass, root + 7, t, stepDuration * 4, 0.42, bassCutoff);
+    }
+    if (p.synth && this.synthGate[step]) {
+      const note = this.nextArpNote();
+      if (note)
+        pluck(s, synth, note, t, 0.3, synthCutoff * 0.8, 0.32, rand(-0.6, 0.6));
+    }
   }
 
   /* ---------------------------------------------------------- harmony */

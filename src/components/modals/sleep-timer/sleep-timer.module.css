@@ -37,3 +37,8 @@
     }
   }
 }
+
+.running {
+  font-size: var(--font-lg);
+  font-variant-numeric: tabular-nums;
+}

@@ -325,3 +325,50 @@
     animation: none;
   }
 }
+
+.value {
+  margin-left: 6px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-foreground-subtle);
+}
+
+.reset {
+  padding: 0;
+  font-size: var(--font-2xsm);
+  color: var(--color-foreground);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: 1px solid var(--color-border-strong);
+
+  & button {
+    height: 36px;
+    font-size: var(--font-sm);
+    color: var(--color-foreground-subtle);
+    cursor: pointer;
+    background: none;
+    border: none;
+
+    &:not(:last-child) {
+      border-right: 1px solid var(--color-border-strong);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  & .selectedOption {
+    color: var(--color-inverted-foreground);
+    background: var(--color-inverted-background);
+  }
+}

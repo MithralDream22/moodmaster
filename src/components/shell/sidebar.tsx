@@ -7,12 +7,10 @@ import {
   TbNotes,
   TbSparkles,
   TbWaveSine,
-  TbZzz,
 } from 'react-icons/tb/index';
 
 import { sounds as soundCatalog } from '@/data/sounds';
 import { useSoundStore } from '@/stores/sound';
-import { useSleepTimerStore } from '@/stores/sleep-timer';
 import { dispatch } from '@/lib/event';
 import { OPEN_MODAL } from '@/constants/events';
 import { getSoundscape } from '@/lib/audio/soundscape/definitions';
@@ -29,7 +27,6 @@ interface SidebarProps {
 
 const tools = [
   { icon: <TbBookmark />, label: 'Saved mixes', name: 'presets' },
-  { icon: <TbZzz />, label: 'Sleep timer', name: 'sleepTimer' },
   { icon: <TbClockHour4 />, label: 'Pomodoro', name: 'pomodoro' },
   { icon: <TbNotes />, label: 'Notepad', name: 'notepad' },
   { icon: <TbLungs />, label: 'Breathing', name: 'breathing' },
@@ -39,7 +36,6 @@ export function Sidebar({ onNavigate, view }: SidebarProps) {
   const soundscapeId = useSoundStore(state => state.soundscape.id);
   const noiseOn = useSoundStore(state => state.noise.isSelected);
   const sounds = useSoundStore(state => state.sounds);
-  const sleepTimerActive = useSleepTimerStore(state => state.active);
 
   const soundscape = getSoundscape(soundscapeId);
   const selectedByCategory = (id: string) =>
@@ -141,13 +137,6 @@ export function Sidebar({ onNavigate, view }: SidebarProps) {
             >
               {tool.icon}
               <span>{tool.label}</span>
-              {tool.name === 'sleepTimer' && sleepTimerActive && (
-                <span
-                  aria-hidden="true"
-                  className={styles.dot}
-                  title="Sleep timer running"
-                />
-              )}
             </button>
           </li>
         ))}

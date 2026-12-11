@@ -2,8 +2,12 @@ import { useEffect, useState } from 'react';
 
 import { Slider } from '@/components/slider';
 import { useSoundStore } from '@/stores/sound';
-import { SOUNDSCAPES, getSoundscape } from '@/lib/audio/soundscape/definitions';
-import { daylightAt } from '@/lib/audio/soundscape/engine';
+import {
+  BEAT_STYLES,
+  SOUNDSCAPES,
+  getSoundscape,
+} from '@/lib/audio/soundscape/definitions';
+import { TEMPO_RANGE, daylightAt } from '@/lib/audio/soundscape/engine';
 import { cn } from '@/helpers/styles';
 
 import styles from './soundscapes-view.module.css';
@@ -147,6 +151,56 @@ export function SoundscapesView() {
           </span>
         </label>
 
+        {active?.beats && (
+          <div className={styles.control}>
+            <span className={styles.controlLabel}>Beat</span>
+            <div
+              aria-label="Beat style"
+              className={styles.segmented}
+              role="radiogroup"
+            >
+              {BEAT_STYLES.map(style => {
+                const current =
+                  settings.beat?.[active.id] ?? active.beats?.defaultStyle;
+
+                return (
+                  <button
+                    aria-checked={current === style.id}
+                    className={cn(
+                      current === style.id && styles.selectedOption,
+                    )}
+                    key={style.id}
+                    role="radio"
+                    title={style.description}
+                    type="button"
+                    onClick={() =>
+                      setSettings({
+                        beat: { ...settings.beat, [active.id]: style.id },
+                      })
+                    }
+                  >
+                    {style.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {active && (active.beats || active.pulse) && (
+          <TempoControl
+            defaultBpm={active.beats?.bpm ?? active.pulse?.bpm ?? 72}
+            followsDay={!active.beats}
+            value={settings.bpm?.[active.id]}
+            onChange={bpm => {
+              const next = { ...settings.bpm };
+              if (bpm === null) delete next[active.id];
+              else next[active.id] = bpm;
+              setSettings({ bpm: next });
+            }}
+          />
+        )}
+
         <label className={styles.toggle}>
           <input
             checked={settings.circadian}
@@ -167,6 +221,52 @@ export function SoundscapesView() {
 
         <DaylightBar enabled={settings.circadian} />
       </section>
+    </div>
+  );
+}
+
+function TempoControl({
+  defaultBpm,
+  followsDay,
+  onChange,
+  value,
+}: {
+  defaultBpm: number;
+  followsDay: boolean;
+  onChange: (bpm: number | null) => void;
+  value: number | undefined;
+}) {
+  const bpm = value ?? defaultBpm;
+
+  return (
+    <div className={styles.control}>
+      <span className={styles.controlLabel}>
+        Tempo <span className={styles.value}>{Math.round(bpm)} bpm</span>
+      </span>
+      <Slider
+        ariaLabel="Tempo in beats per minute"
+        max={TEMPO_RANGE[1]}
+        min={TEMPO_RANGE[0]}
+        step={1}
+        value={bpm}
+        onChange={onChange}
+      />
+      <span className={styles.scale}>
+        <span>{TEMPO_RANGE[0]}</span>
+        {value !== undefined ? (
+          <button
+            className={styles.reset}
+            type="button"
+            onClick={() => onChange(null)}
+          >
+            Reset to {defaultBpm}
+            {followsDay ? ' (follows the day)' : ''}
+          </button>
+        ) : (
+          <span>{followsDay ? 'Default, follows the day' : 'Default'}</span>
+        )}
+        <span>{TEMPO_RANGE[1]}</span>
+      </span>
     </div>
   );
 }

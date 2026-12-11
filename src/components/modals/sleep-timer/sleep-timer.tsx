@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   Modal,
@@ -8,11 +8,8 @@ import {
   ModalHeader,
   ModalTitle,
 } from '@/components/modal';
-import { Timer } from './timer';
-import { dispatch } from '@/lib/event';
 import { useSoundStore } from '@/stores/sound';
-import { FADE_OUT } from '@/constants/events';
-import { useSleepTimerStore } from '@/stores/sleep-timer';
+import { formatRemaining, useSleepTimerStore } from '@/stores/sleep-timer';
 
 import styles from './sleep-timer.module.css';
 
@@ -21,113 +18,82 @@ interface SleepTimerModalProps {
   show: boolean;
 }
 
+/** Custom lengths; quick lengths and the countdown live in the mixer. */
 export function SleepTimerModal({ onClose, show }: SleepTimerModalProps) {
-  const setActive = useSleepTimerStore(state => state.set);
+  const endsAt = useSleepTimerStore(state => state.endsAt);
+  const start = useSleepTimerStore(state => state.start);
+  const cancel = useSleepTimerStore(state => state.cancel);
+
   const noSelected = useSoundStore(state => state.noSelected());
-
-  const [running, setRunning] = useState(false);
-
-  useEffect(() => setActive(running), [running, setActive]);
-
-  const [hours, setHours] = useState<string>('0');
-  const [minutes, setMinutes] = useState<string>('10');
-
-  const totalSeconds = useMemo(
-    () =>
-      (hours === '' ? 0 : Number.parseInt(hours, 10)) * 3600 +
-      (minutes === '' ? 0 : Number.parseInt(minutes, 10)) * 60,
-    [hours, minutes],
-  );
-
-  const [timeSpent, setTimeSpent] = useState(0);
-
-  const timeLeft = useMemo(
-    () => totalSeconds - timeSpent,
-    [totalSeconds, timeSpent],
-  );
-
-  const timerId = useRef<ReturnType<typeof setInterval> | null>(null);
-
   const isPlaying = useSoundStore(state => state.isPlaying);
   const play = useSoundStore(state => state.play);
-  const pause = useSoundStore(state => state.pause);
 
-  const handleStart = () => {
-    if (timerId.current) clearInterval(timerId.current);
-    if (noSelected) return;
-    if (!isPlaying) play();
-
-    if (totalSeconds > 0) {
-      setRunning(true);
-
-      const newTimerId = setInterval(() => {
-        setTimeSpent(prev => prev + 1);
-      }, 1000);
-
-      timerId.current = newTimerId;
-    }
-  };
+  const [hours, setHours] = useState('0');
+  const [minutes, setMinutes] = useState('45');
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    if (timeLeft === 0) {
-      setRunning(false);
+    if (!endsAt || !show) return;
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, [endsAt, show]);
 
-      dispatch(FADE_OUT, { duration: 8000 });
-
-      setTimeSpent(0);
-
-      if (timerId.current) clearInterval(timerId.current);
-    }
-  }, [timeLeft, pause]);
-
-  const handleReset = () => {
-    if (timerId.current) clearInterval(timerId.current);
-    setTimeSpent(0);
-    setHours('0');
-    setMinutes('10');
-    setRunning(false);
-  };
+  const totalMs =
+    ((Number.parseInt(hours, 10) || 0) * 3600 +
+      (Number.parseInt(minutes, 10) || 0) * 60) *
+    1000;
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (noSelected || totalMs <= 0) return;
 
-    handleStart();
+    start(totalMs);
+    if (!isPlaying) play();
+    onClose();
   };
 
   return (
     <Modal show={show} onClose={onClose}>
       <ModalHeader>
         <div>
-          <ModalTitle>Sleep Timer</ModalTitle>
+          <ModalTitle>Sleep timer</ModalTitle>
           <ModalDescription>
-            Stop sounds after a certain amount of time.
+            {noSelected
+              ? 'Add something to your mix first.'
+              : 'Fade out and stop the mix after this long.'}
           </ModalDescription>
         </div>
       </ModalHeader>
 
       <form onSubmit={handleSubmit}>
         <div className={styles.controls}>
-          <div className={styles.inputs}>
-            {!running && (
-              <Field label="Hours" value={hours} onChange={setHours} />
-            )}
-
-            {!running && (
-              <Field label="Minutes" value={minutes} onChange={setMinutes} />
-            )}
-          </div>
-
-          {running ? <Timer reverse={timeSpent} timer={timeLeft} /> : null}
+          {endsAt ? (
+            <p className={styles.running}>
+              Stops in {formatRemaining(endsAt - now)}
+            </p>
+          ) : (
+            <div className={styles.inputs}>
+              <Field label="Hours" max={23} value={hours} onChange={setHours} />
+              <Field
+                label="Minutes"
+                max={59}
+                value={minutes}
+                onChange={setMinutes}
+              />
+            </div>
+          )}
 
           <ModalActions>
-            {running && (
-              <ModalButton type="button" onClick={handleReset}>
-                Reset
+            {endsAt ? (
+              <ModalButton type="button" onClick={cancel}>
+                Cancel timer
               </ModalButton>
-            )}
-
-            {!running && (
-              <ModalButton variant="primary" type="submit">
+            ) : (
+              <ModalButton
+                disabled={noSelected || totalMs <= 0}
+                type="submit"
+                variant="primary"
+              >
                 Start
               </ModalButton>
             )}
@@ -140,25 +106,28 @@ export function SleepTimerModal({ onClose, show }: SleepTimerModalProps) {
 
 interface FieldProps {
   label: string;
+  max: number;
   onChange: (value: string) => void;
   value: string;
 }
 
-function Field({ label, onChange, value }: FieldProps) {
+function Field({ label, max, onChange, value }: FieldProps) {
+  const id = `sleep-${label.toLowerCase()}`;
+
   return (
     <div className={styles.field}>
-      <label className={styles.label} htmlFor={label.toLocaleLowerCase()}>
+      <label className={styles.label} htmlFor={id}>
         {label}
       </label>
       <input
         className={styles.input}
-        id={label.toLocaleLowerCase()}
-        max="59"
+        id={id}
+        max={max}
         min="0"
         required
         type="number"
         value={value}
-        onChange={e => onChange(e.target.value === '' ? '' : e.target.value)}
+        onChange={e => onChange(e.target.value)}
       />
     </div>
   );
