@@ -1,3 +1,4 @@
+import { getAssetPath } from '@/helpers/path';
 import { useMemo, useEffect, useState } from 'react';
 import { IoCopyOutline, IoCheckmark } from 'react-icons/io5/index';
 
@@ -56,9 +57,7 @@ export function ShareLinkModal({ onClose, show }: ShareLinkModalProps) {
     if (!isMounted)
       return `https://moodist.app/?share=${encodeURIComponent(string)}${layers}`;
 
-    return `${window.location.protocol}//${
-      window.location.host
-    }/?share=${encodeURIComponent(string)}${layers}`;
+    return `${window.location.origin}${getAssetPath('/')}?share=${encodeURIComponent(string)}${layers}`;
   }, [string, layers, isMounted]);
 
   useEffect(() => setIsMounted(true), []);

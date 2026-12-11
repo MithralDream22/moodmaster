@@ -1,3 +1,4 @@
+import { getAssetPath } from '@/helpers/path';
 import {
   TbBookmark,
   TbClockHour4,
@@ -50,7 +51,7 @@ export function Sidebar({ onNavigate, view }: SidebarProps) {
   return (
     <nav aria-label="Main" className={styles.sidebar}>
       <div className={styles.brand}>
-        <img alt="" height={26} src="/logo.svg" width={26} />
+        <img alt="" height={26} src={getAssetPath('/logo.svg')} width={26} />
         <span>Moodist</span>
       </div>
 

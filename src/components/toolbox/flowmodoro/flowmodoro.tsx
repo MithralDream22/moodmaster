@@ -1,3 +1,4 @@
+import { getAssetPath } from '@/helpers/path';
 import { useState, useEffect, useMemo } from 'react';
 import { FaUndo, FaPlay, FaPause, FaCheck } from 'react-icons/fa/index';
 import { IoMdSettings } from 'react-icons/io/index';
@@ -35,7 +36,7 @@ export function Flowmodoro({ onClose, open, show }: FlowmodoroProps) {
   const timer = selectedTab === 'break' ? breakSeconds : focusSeconds;
   const alarmVolume = useSettingsStore(state => state.alarmVolume);
 
-  const alarm = useSoundEffect('/sounds/alarm.mp3', alarmVolume);
+  const alarm = useSoundEffect(getAssetPath('/sounds/alarm.mp3'), alarmVolume);
 
   const defaultBreakPercentage = useMemo(() => ({ break: 20 }), []);
 

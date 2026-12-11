@@ -1,3 +1,4 @@
+import { getAssetPath } from '@/helpers/path';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { FaUndo, FaPlay, FaPause } from 'react-icons/fa/index';
 import { IoMdSettings } from 'react-icons/io/index';
@@ -34,7 +35,7 @@ export function Pomodoro({ onClose, open, show }: PomodoroProps) {
   const interval = useRef<ReturnType<typeof setInterval> | null>(null);
   const alarmVolume = useSettingsStore(state => state.alarmVolume);
 
-  const alarm = useSoundEffect('/sounds/alarm.mp3', alarmVolume);
+  const alarm = useSoundEffect(getAssetPath('/sounds/alarm.mp3'), alarmVolume);
 
   const defaultTimes = useMemo(
     () => ({
