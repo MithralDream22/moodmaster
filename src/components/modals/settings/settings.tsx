@@ -7,6 +7,7 @@ import {
 import { Slider } from '@/components/slider';
 import { useSettingsStore } from '@/stores/settings';
 import { isMobileDevice, type AudioQuality } from '@/lib/audio/performance';
+import { audioDiagnostics } from '@/lib/audio/context';
 import { cn } from '@/helpers/styles';
 
 import styles from './settings.module.css';
@@ -86,6 +87,7 @@ export function SettingsModal({ onClose, show }: SettingsModalProps) {
               </button>
             ))}
           </div>
+          <AudioDiagnostics />
         </div>
       </div>
     </Modal>
@@ -122,5 +124,18 @@ function VolumeSetting({
         onChange={nextValue => onChange(nextValue / 100)}
       />
     </div>
+  );
+}
+
+/** What the browser actually granted; useful when tracking down crackles. */
+function AudioDiagnostics() {
+  const info = audioDiagnostics();
+
+  return (
+    <p className={styles.description}>
+      {info
+        ? `Audio on this device: ${info.baseLatencyMs + info.outputLatencyMs} ms buffer, ${info.renderQuantum}-frame blocks, ${info.sampleRate / 1000} kHz. A larger buffer protects against crackles; quality changes to the buffer apply after reopening the app.`
+        : 'Play something to see the audio buffer this device uses.'}
+    </p>
   );
 }

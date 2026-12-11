@@ -1,14 +1,19 @@
-import { getAudioGraph, resumeAudio } from '@/lib/audio/context';
-
 /**
  * Breathing cues, synthesized on the fly. They go straight to the speakers,
  * not through the mix, so the master volume and sleep-timer fade don't
  * silence them.
  */
 
+/*
+ * Cues use their own low-latency context so ticks stay in time with the
+ * animation even when the main mix runs with a large buffer (phones).
+ */
+let cueContext: AudioContext | null = null;
+
 function output(volume: number) {
-  const { ctx } = getAudioGraph();
-  void resumeAudio();
+  cueContext ??= new AudioContext({ latencyHint: 'interactive' });
+  const ctx = cueContext;
+  if (ctx.state !== 'running') void ctx.resume();
   const gain = ctx.createGain();
   gain.gain.value = volume;
   gain.connect(ctx.destination);

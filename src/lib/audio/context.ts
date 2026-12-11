@@ -10,6 +10,9 @@
  * (good for battery on mobile).
  */
 
+import { useSettingsStore } from '@/stores/settings';
+import { prefersLightEngine } from './performance';
+
 let context: AudioContext | null = null;
 let masterGain: GainNode | null = null;
 let fadeGain: GainNode | null = null;
@@ -53,9 +56,45 @@ function buildGraph(ctx: AudioContext) {
   limiter.connect(analyser);
 }
 
+/**
+ * Phones get a much larger audio buffer (and larger processing blocks where
+ * the browser supports choosing them). By default Chrome on Android leaves
+ * only a few milliseconds to fill each buffer, so any short CPU spike, such
+ * as pulling down the notification shade, crackles. Ambient audio doesn't
+ * mind the extra delay.
+ */
+export const PHONE_LATENCY = 0.2; // seconds
+export const PHONE_RENDER_SIZE = 512; // frames
+
+function contextOptions(): AudioContextOptions {
+  if (prefersLightEngine(useSettingsStore.getState().audioQuality)) {
+    return {
+      latencyHint: PHONE_LATENCY,
+      // Ignored by browsers that don't support it yet.
+      renderSizeHint: PHONE_RENDER_SIZE,
+    } as AudioContextOptions;
+  }
+
+  return { latencyHint: 'playback' };
+}
+
+/** What the browser actually granted, for the Settings diagnostics. */
+export function audioDiagnostics() {
+  if (!context) return null;
+
+  const ctx = context as AudioContext & { renderQuantumSize?: number };
+
+  return {
+    baseLatencyMs: Math.round((ctx.baseLatency || 0) * 1000),
+    outputLatencyMs: Math.round((ctx.outputLatency || 0) * 1000),
+    renderQuantum: ctx.renderQuantumSize || 128,
+    sampleRate: ctx.sampleRate,
+  };
+}
+
 export function getAudioGraph(): AudioGraph {
   if (!context || !masterGain || !analyser) {
-    buildGraph(new AudioContext({ latencyHint: 'playback' }));
+    buildGraph(new AudioContext(contextOptions()));
 
     if (window.navigator.audioSession) {
       window.navigator.audioSession.type = 'playback';
