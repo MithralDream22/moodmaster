@@ -52,7 +52,7 @@ import { useCloseListener } from '@/hooks/use-close-listener';
 import { closeModals } from '@/lib/modal';
 import { toggleTheme } from '@/lib/theme';
 import { subscribe } from '@/lib/event';
-import { OPEN_PRESETS } from '@/constants/events';
+import { OPEN_MODAL, OPEN_PRESETS } from '@/constants/events';
 
 export function Menu() {
   const [isOpen, setIsOpen] = useState(false);
@@ -117,6 +117,10 @@ export function Menu() {
   useHotkeys('shift+alt+t', () => open('sleepTimer'));
 
   useEffect(() => subscribe(OPEN_PRESETS, () => open('presets')), [open]);
+  useEffect(
+    () => subscribe(OPEN_MODAL, (e: { name: string }) => open(e.name)),
+    [open],
+  );
 
   useCloseListener(closeAll);
 
@@ -143,7 +147,7 @@ export function Menu() {
                   align="end"
                   asChild
                   collisionPadding={10}
-                  side="top"
+                  side="bottom"
                   sideOffset={12}
                 >
                   <motion.div

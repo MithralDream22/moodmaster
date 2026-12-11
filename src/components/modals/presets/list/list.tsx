@@ -40,7 +40,7 @@ export function List({ close }: ListProps) {
           <button
             className={styles.primary}
             onClick={() => {
-              override(preset.sounds, true);
+              override(preset.sounds, true, preset.layers);
               play();
               close();
             }}

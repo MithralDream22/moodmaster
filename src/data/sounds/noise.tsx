@@ -28,5 +28,5 @@ export const noise: Category = {
       src: getAssetPath('/sounds/noise/brown-noise.wav'),
     },
   ],
-  title: 'Noise',
+  title: 'Recorded noise',
 };
