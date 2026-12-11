@@ -162,6 +162,36 @@ export const DEFAULT_SOUNDSCAPE: SoundscapeLayer = {
 };
 
 /**
+ * The recorded white/pink/brown noise loops were replaced by the noise
+ * generator. Old presets, share links and saved mixes that used them get the
+ * matching generator colour instead.
+ */
+const LEGACY_NOISE: Record<string, string> = {
+  'brown-noise': 'brown',
+  'pink-noise': 'pink',
+  'white-noise': 'white',
+};
+
+export function legacyNoiseLayer(
+  sounds: Record<string, number>,
+): Layers['noise'] {
+  const id = Object.keys(LEGACY_NOISE).find(key => key in sounds);
+  if (!id) return null;
+
+  const preset = LEGACY_NOISE[id];
+
+  return {
+    params: {
+      ...DEFAULT_NOISE_PARAMS,
+      ...NOISE_PRESETS.find(p => p.id === preset)?.params,
+    },
+    preset,
+    swell: false,
+    volume: sounds[id],
+  };
+}
+
+/**
  * Deselect a sound and reset its volume. Favourite status and variation
  * settings (swell, drift, gaps, wander) stick to the sound, so a sound you
  * tuned once behaves the same way next time.
@@ -227,8 +257,11 @@ export const useSoundStore = create<SoundStore>()(
         );
       },
 
-      override(newSounds, pushToHistory = false, layers = {}) {
+      override(newSounds, pushToHistory = false, givenLayers = {}) {
         const previous = get();
+        const layers: Layers = givenLayers.noise
+          ? givenLayers
+          : { ...givenLayers, noise: legacyNoiseLayer(newSounds) };
         const sounds = Object.fromEntries(
           Object.entries(previous.sounds).map(([id, sound]) => [
             id,
@@ -541,14 +574,35 @@ export const useSoundStore = create<SoundStore>()(
       },
     }),
     {
-      merge: (persisted, current) =>
-        merge(
-          current,
-          // @ts-expect-error
-          persisted,
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<SoundStore>;
+
+        // A saved mix that used the old recorded noise gets the matching
+        // generator colour instead.
+        if (saved.sounds && !saved.noise?.isSelected) {
+          const selected = Object.fromEntries(
+            Object.entries(saved.sounds)
+              .filter(([, sound]) => sound?.isSelected)
+              .map(([id, sound]) => [id, sound.volume]),
+          );
+          const noise = legacyNoiseLayer(selected);
+          if (noise) {
+            saved.noise = { ...current.noise, ...noise, isSelected: true };
+          }
+        }
+
+        // Drop sounds that no longer exist (e.g. the old recorded noise).
+        if (saved.sounds) {
+          saved.sounds = Object.fromEntries(
+            Object.entries(saved.sounds).filter(([id]) => id in current.sounds),
+          );
+        }
+
+        return merge(current, saved as SoundStore, {
           // Arrays (none today) are replaced, not concatenated.
-          { arrayMerge: (_, source) => source },
-        ),
+          arrayMerge: (_, source) => source,
+        });
+      },
       name: 'moodist-sounds',
       partialize: state => ({
         noise: state.noise,

@@ -56,7 +56,7 @@ export function ShareLinkModal({ onClose, show }: ShareLinkModalProps) {
 
   const url = useMemo(() => {
     if (!isMounted)
-      return `https://moodist.app/?share=${encodeURIComponent(string)}${layers}`;
+      return `${getAssetPath('/')}?share=${encodeURIComponent(string)}${layers}`;
 
     return `${window.location.origin}${getAssetPath('/')}?share=${encodeURIComponent(string)}${layers}`;
   }, [string, layers, isMounted]);

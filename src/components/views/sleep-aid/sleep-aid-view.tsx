@@ -130,9 +130,9 @@ export function SleepAidView() {
           <div className={styles.note}>
             <p>
               <strong>About ads.</strong> YouTube decides whether an ad plays
-              before a video, and Moodist can't remove it. If you have YouTube
-              Premium, sign in to YouTube in this browser and the player here
-              plays without ads.
+              before a video, and Moodmaster can't remove it. If you have
+              YouTube Premium, sign in to YouTube in this browser and the player
+              here plays without ads.
             </p>
           </div>
         </div>

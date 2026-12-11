@@ -1018,10 +1018,12 @@ export class SoundscapeInstance {
     source.playbackRate.value = rand(0.92, 1.08);
 
     if (type === 'air') {
+      // A soft, low "breath" rather than hiss: a narrower band kept below
+      // ~1.5 kHz, then a fixed low-pass so nothing harsh gets through.
       filter.type = 'bandpass';
-      filter.Q.value = 0.7;
-      filter.frequency.value = 900;
-      gain.gain.value = 0.9;
+      filter.Q.value = 1.1;
+      filter.frequency.value = 700;
+      gain.gain.value = 0.7;
     } else {
       filter.type = 'lowpass';
       filter.Q.value = 0.3;
@@ -1029,7 +1031,18 @@ export class SoundscapeInstance {
       gain.gain.value = 0.08;
     }
 
-    source.connect(filter).connect(gain).connect(this.buses.texture);
+    if (type === 'air') {
+      const soften = createFilter(ctx);
+      soften.type = 'lowpass';
+      soften.frequency.value = 2200;
+      source
+        .connect(filter)
+        .connect(soften)
+        .connect(gain)
+        .connect(this.buses.texture);
+    } else {
+      source.connect(filter).connect(gain).connect(this.buses.texture);
+    }
     source.start(at, Math.random() * buffer.duration);
     this.synth.track(source);
 
@@ -1043,17 +1056,17 @@ export class SoundscapeInstance {
     if (texture.type === 'air') {
       while (this.nextAir < horizon) {
         const segment = rand(6, 12);
-        const target = rand(450, 2400) * Math.sqrt(this.brightnessFactor());
+        // Tone may darken the air but never brightens it, and a brighter
+        // setting makes it quieter so the instruments carry the change.
+        const bright = this.brightnessFactor();
+        const target = rand(380, 1400) * Math.min(1, Math.sqrt(bright));
+        const level = rand(0.55, 0.9) / Math.max(1, bright);
         texture.filter.frequency.setTargetAtTime(
           target,
           this.nextAir,
           segment / 3,
         );
-        texture.gain.gain.setTargetAtTime(
-          rand(0.6, 1.1),
-          this.nextAir,
-          segment / 3,
-        );
+        texture.gain.gain.setTargetAtTime(level, this.nextAir, segment / 3);
         this.nextAir += segment;
       }
       return;

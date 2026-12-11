@@ -78,7 +78,7 @@ export function Sidebar({
     >
       <div className={styles.brand}>
         <img alt="" height={26} src={getAssetPath('/logo.svg')} width={26} />
-        <span>Moodist</span>
+        <span>Moodmaster</span>
         <button
           aria-label="Close navigation"
           className={styles.close}
