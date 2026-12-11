@@ -39,6 +39,10 @@ function parseLayers(raw: string | null): Layers {
       };
     }
 
+    if (parsed.sleepAid && typeof parsed.sleepAid === 'object') {
+      layers.sleepAid = { volume: Number(parsed.sleepAid.volume) || 0.6 };
+    }
+
     if (parsed.noise && typeof parsed.noise === 'object') {
       layers.noise = {
         params: { ...DEFAULT_NOISE_PARAMS, ...parsed.noise.params },
@@ -145,6 +149,7 @@ export function SharedModal() {
             {getSoundscape(sharedLayers.soundscape.id)?.label} soundscape
           </div>
         )}
+        {sharedLayers.sleepAid && <div className={styles.sound}>Sleep aid</div>}
         {sharedLayers.noise && (
           <div className={styles.sound}>
             {NOISE_PRESETS.find(p => p.id === sharedLayers.noise?.preset)

@@ -16,6 +16,7 @@ import { Slider } from '@/components/slider';
 import { StarterMixes } from '@/components/starter-mixes/starter-mixes';
 import { NoiseRow, SampleRow, SoundscapeRow } from './rows';
 import { SleepTimerControl } from './sleep-timer-control';
+import { SleepAidRow } from './sleep-aid-row';
 
 import { sounds as soundCatalog } from '@/data/sounds';
 import { useSoundStore } from '@/stores/sound';
@@ -42,6 +43,7 @@ export function Mixer({ onClose, onNavigate }: MixerProps) {
   const sounds = useSoundStore(state => state.sounds);
   const soundscapeId = useSoundStore(state => state.soundscape.id);
   const noiseOn = useSoundStore(state => state.noise.isSelected);
+  const sleepAidOn = useSoundStore(state => state.sleepAid.isSelected);
   const hasHistory = useSoundStore(state => Boolean(state.history));
   const unselectAll = useSoundStore(state => state.unselectAll);
   const restoreHistory = useSoundStore(state => state.restoreHistory);
@@ -121,6 +123,7 @@ export function Mixer({ onClose, onNavigate }: MixerProps) {
           <SoundscapeRow onOpen={() => onNavigate('soundscapes')} />
         )}
         {noiseOn && <NoiseRow onOpen={() => onNavigate('noise')} />}
+        {sleepAidOn && <SleepAidRow onOpen={() => onNavigate('sleep-aid')} />}
         {selectedSounds.map(sound => (
           <SampleRow
             icon={sound.icon}

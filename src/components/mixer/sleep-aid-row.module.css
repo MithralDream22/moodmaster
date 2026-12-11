@@ -1,0 +1,141 @@
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  font-size: 18px;
+  color: var(--color-foreground-subtle);
+  background: var(--color-surface-hover);
+  border-radius: 8px;
+}
+
+.name {
+  flex: 1;
+  padding: 0;
+  font-size: var(--font-sm);
+  font-weight: 500;
+  color: var(--color-foreground);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: none;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+  }
+}
+
+.kind {
+  font-size: var(--font-2xsm);
+  color: var(--color-foreground-subtler);
+}
+
+.remove,
+.skip {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  font-size: 15px;
+  color: var(--color-foreground-subtler);
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: 50%;
+
+  &:hover:not(:disabled) {
+    color: var(--color-foreground);
+    background: var(--color-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+.player {
+  overflow: hidden;
+  background: #000;
+}
+
+.iframe {
+  display: block;
+  width: 100%;
+  height: 200px;
+  border: 0;
+}
+
+.now {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.title {
+  flex: 1;
+  overflow: hidden;
+  font-size: var(--font-xsm);
+  color: var(--color-foreground-subtle);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.consent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+
+  & p {
+    font-size: var(--font-xsm);
+    line-height: 1.5;
+    color: var(--color-foreground-subtle);
+  }
+
+  & button {
+    height: 32px;
+    padding: 0 14px;
+    font-size: var(--font-xsm);
+    color: var(--color-inverted-foreground);
+    cursor: pointer;
+    background: var(--color-inverted-background);
+    border: none;
+    border-radius: 100px;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: 2px;
+    }
+  }
+}

@@ -24,6 +24,7 @@ export function ShareLinkModal({ onClose, show }: ShareLinkModalProps) {
   const sounds = useSoundStore(state => state.sounds);
   const noise = useSoundStore(state => state.noise);
   const soundscape = useSoundStore(state => state.soundscape);
+  const sleepAid = useSoundStore(state => state.sleepAid);
   const getLayers = useSoundStore(state => state.getLayers);
   const { copy, copying } = useCopy();
 
@@ -49,9 +50,9 @@ export function ShareLinkModal({ onClose, show }: ShareLinkModalProps) {
 
   const layers = useMemo(() => {
     const value = getLayers();
-    if (!value.noise && !value.soundscape) return '';
+    if (!value.noise && !value.soundscape && !value.sleepAid) return '';
     return `&layers=${encodeURIComponent(JSON.stringify(value))}`;
-  }, [getLayers, noise, soundscape]); // eslint-disable-line
+  }, [getLayers, noise, soundscape, sleepAid]); // eslint-disable-line
 
   const url = useMemo(() => {
     if (!isMounted)
