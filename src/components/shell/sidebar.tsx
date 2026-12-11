@@ -4,6 +4,7 @@ import {
   TbClockHour4,
   TbLayoutGrid,
   TbLungs,
+  TbMoonStars,
   TbNotes,
   TbSparkles,
   TbWaveSine,
@@ -18,7 +19,7 @@ import { cn } from '@/helpers/styles';
 
 import styles from './sidebar.module.css';
 
-export type View = 'soundscapes' | 'noise' | 'sounds';
+export type View = 'soundscapes' | 'noise' | 'sounds' | 'sleep-aid';
 
 interface SidebarProps {
   onNavigate: (view: View, category?: string) => void;
@@ -35,6 +36,7 @@ const tools = [
 export function Sidebar({ onNavigate, view }: SidebarProps) {
   const soundscapeId = useSoundStore(state => state.soundscape.id);
   const noiseOn = useSoundStore(state => state.noise.isSelected);
+  const sleepAidOn = useSoundStore(state => state.sleepAid.isSelected);
   const sounds = useSoundStore(state => state.sounds);
 
   const soundscape = getSoundscape(soundscapeId);
@@ -87,6 +89,24 @@ export function Sidebar({ onNavigate, view }: SidebarProps) {
                 aria-hidden="true"
                 className={styles.dot}
                 title="Noise is on"
+              />
+            )}
+          </button>
+        </li>
+        <li>
+          <button
+            aria-current={view === 'sleep-aid' ? 'page' : undefined}
+            className={cn(styles.item, view === 'sleep-aid' && styles.active)}
+            type="button"
+            onClick={() => onNavigate('sleep-aid')}
+          >
+            <TbMoonStars aria-hidden="true" />
+            <span>Sleep aid</span>
+            {sleepAidOn && (
+              <span
+                aria-hidden="true"
+                className={styles.dot}
+                title="Sleep aid is on"
               />
             )}
           </button>

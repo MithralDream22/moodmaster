@@ -53,8 +53,14 @@ export interface SoundscapeLayer {
   volume: number;
 }
 
+export interface SleepAidLayer {
+  isSelected: boolean;
+  volume: number;
+}
+
 /** Generative layers saved alongside sample volumes in presets/share links. */
 export interface Layers {
+  sleepAid?: { volume: number } | null;
   noise?: Omit<NoiseLayer, 'isSelected'> | null;
   soundscape?: {
     id: string;
@@ -66,6 +72,7 @@ export interface Layers {
 type SoundHistory = {
   isPlaying: boolean;
   noise: NoiseLayer;
+  sleepAid: SleepAidLayer;
   soundscape: SoundscapeLayer;
   sounds: Record<string, SoundValue>;
 };
@@ -90,6 +97,8 @@ interface SoundStore {
   select: (id: string) => void;
   selectedCount: () => number;
   setNoise: (noise: Partial<NoiseLayer>) => void;
+  setSleepAid: (sleepAid: Partial<SleepAidLayer>) => void;
+  sleepAid: SleepAidLayer;
   setNoiseParams: (params: Partial<NoiseParams>) => void;
   setNoisePreset: (id: string) => void;
   setSoundscape: (soundscape: Partial<SoundscapeLayer>) => void;
@@ -141,6 +150,11 @@ export const DEFAULT_NOISE: NoiseLayer = {
   volume: 0.5,
 };
 
+export const DEFAULT_SLEEP_AID: SleepAidLayer = {
+  isSelected: false,
+  volume: 0.6,
+};
+
 export const DEFAULT_SOUNDSCAPE: SoundscapeLayer = {
   id: null,
   settings: { ...DEFAULT_SOUNDSCAPE_SETTINGS },
@@ -168,9 +182,10 @@ export const useSoundStore = create<SoundStore>()(
       },
 
       getLayers() {
-        const { noise, soundscape } = get();
+        const { noise, sleepAid, soundscape } = get();
 
         return {
+          sleepAid: sleepAid.isSelected ? { volume: sleepAid.volume } : null,
           noise: noise.isSelected
             ? {
                 params: noise.params,
@@ -201,12 +216,13 @@ export const useSoundStore = create<SoundStore>()(
       noise: DEFAULT_NOISE,
 
       noSelected() {
-        const { noise, sounds, soundscape } = get();
+        const { noise, sleepAid, sounds, soundscape } = get();
         const keys = Object.keys(sounds);
 
         return (
           keys.every(key => !sounds[key].isSelected) &&
           !noise.isSelected &&
+          !sleepAid.isSelected &&
           !soundscape.id
         );
       },
@@ -244,17 +260,23 @@ export const useSoundStore = create<SoundStore>()(
             }
           : { ...previous.soundscape, id: null };
 
+        const sleepAid: SleepAidLayer = layers.sleepAid
+          ? { isSelected: true, volume: layers.sleepAid.volume }
+          : { ...previous.sleepAid, isSelected: false };
+
         set({
           history:
             pushToHistory && !previous.noSelected()
               ? {
                   isPlaying: previous.isPlaying,
                   noise: previous.noise,
+                  sleepAid: previous.sleepAid,
                   soundscape: previous.soundscape,
                   sounds: previous.sounds,
                 }
               : null,
           noise,
+          sleepAid,
           sounds,
           soundscape,
         });
@@ -277,6 +299,7 @@ export const useSoundStore = create<SoundStore>()(
           history: null,
           isPlaying: history.isPlaying,
           noise: history.noise,
+          sleepAid: history.sleepAid ?? DEFAULT_SLEEP_AID,
           sounds: history.sounds,
           soundscape: history.soundscape,
         });
@@ -293,17 +316,22 @@ export const useSoundStore = create<SoundStore>()(
       },
 
       selectedCount() {
-        const { noise, sounds, soundscape } = get();
+        const { noise, sleepAid, sounds, soundscape } = get();
 
         return (
           Object.values(sounds).filter(sound => sound.isSelected).length +
           (noise.isSelected ? 1 : 0) +
+          (sleepAid.isSelected ? 1 : 0) +
           (soundscape.id ? 1 : 0)
         );
       },
 
       setNoise(partial) {
         set({ history: null, noise: { ...get().noise, ...partial } });
+      },
+
+      setSleepAid(partial) {
+        set({ history: null, sleepAid: { ...get().sleepAid, ...partial } });
       },
 
       setNoiseParams(params) {
@@ -406,10 +434,13 @@ export const useSoundStore = create<SoundStore>()(
           history: null,
           isPlaying: true,
           noise: { ...get().noise, isSelected: false },
+          sleepAid: { ...get().sleepAid, isSelected: false },
           sounds,
           soundscape: { ...get().soundscape, id: null },
         });
       },
+
+      sleepAid: DEFAULT_SLEEP_AID,
 
       sounds: createInitialSounds(),
 
@@ -483,12 +514,13 @@ export const useSoundStore = create<SoundStore>()(
 
         if (noSelected) return;
 
-        const { noise, sounds, soundscape } = get();
+        const { noise, sleepAid, sounds, soundscape } = get();
 
         if (pushToHistory) {
           const history = {
             isPlaying: get().isPlaying,
             noise: structuredClone(noise),
+            sleepAid: structuredClone(sleepAid),
             soundscape: structuredClone(soundscape),
             sounds: structuredClone(sounds),
           };
@@ -497,6 +529,7 @@ export const useSoundStore = create<SoundStore>()(
 
         set({
           noise: { ...noise, isSelected: false },
+          sleepAid: { ...sleepAid, isSelected: false },
           sounds: Object.fromEntries(
             Object.entries(sounds).map(([id, sound]) => [
               id,
@@ -519,6 +552,7 @@ export const useSoundStore = create<SoundStore>()(
       name: 'moodist-sounds',
       partialize: state => ({
         noise: state.noise,
+        sleepAid: state.sleepAid,
         sounds: state.sounds,
         soundscape: state.soundscape,
       }),

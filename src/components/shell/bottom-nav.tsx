@@ -1,4 +1,9 @@
-import { TbLayoutGrid, TbSparkles, TbWaveSine } from 'react-icons/tb/index';
+import {
+  TbLayoutGrid,
+  TbMoonStars,
+  TbSparkles,
+  TbWaveSine,
+} from 'react-icons/tb/index';
 
 import { cn } from '@/helpers/styles';
 import type { View } from './sidebar';
@@ -8,6 +13,7 @@ import styles from './bottom-nav.module.css';
 const items: Array<{ icon: React.ReactNode; label: string; view: View }> = [
   { icon: <TbSparkles />, label: 'Soundscapes', view: 'soundscapes' },
   { icon: <TbWaveSine />, label: 'Noise', view: 'noise' },
+  { icon: <TbMoonStars />, label: 'Sleep aid', view: 'sleep-aid' },
   { icon: <TbLayoutGrid />, label: 'Sounds', view: 'sounds' },
 ];
 

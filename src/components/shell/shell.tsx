@@ -8,6 +8,7 @@ import { NowPlayingBar } from '@/components/mixer/now-playing-bar';
 import { SoundscapesView } from '@/components/views/soundscapes';
 import { NoiseView } from '@/components/views/noise';
 import { SoundsView } from '@/components/views/sounds';
+import { SleepAidView } from '@/components/views/sleep-aid';
 import { Menu } from '@/components/toolbar/menu';
 
 import { dispatch } from '@/lib/event';
@@ -21,6 +22,11 @@ const VIEWS: Record<View, { description: string; title: string }> = {
     description:
       'Procedural noise in any colour, shaped live. It never loops, so there is nothing to notice repeating.',
     title: 'Noise',
+  },
+  'sleep-aid': {
+    description:
+      'A calm voice in the background: audiobooks, readings or slow commentary from YouTube, starting somewhere in the middle.',
+    title: 'Sleep aid',
   },
   sounds: {
     description:
@@ -43,7 +49,12 @@ export function Shell() {
 
   useEffect(() => {
     const saved = localStorage.getItem(VIEW_KEY);
-    if (saved === 'noise' || saved === 'sounds' || saved === 'soundscapes') {
+    if (
+      saved === 'noise' ||
+      saved === 'sounds' ||
+      saved === 'soundscapes' ||
+      saved === 'sleep-aid'
+    ) {
       setViewState(saved);
     }
   }, []);
@@ -84,6 +95,7 @@ export function Shell() {
           {view === 'soundscapes' && <SoundscapesView />}
           {view === 'noise' && <NoiseView />}
           {view === 'sounds' && <SoundsView focusCategory={category} />}
+          {view === 'sleep-aid' && <SleepAidView />}
         </div>
       </main>
 

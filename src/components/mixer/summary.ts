@@ -16,6 +16,7 @@ export function noiseLabel(preset: string, slope: number) {
 export function useMixSummary() {
   const soundscapeId = useSoundStore(state => state.soundscape.id);
   const noise = useSoundStore(state => state.noise);
+  const sleepAid = useSoundStore(state => state.sleepAid.isSelected);
   const sounds = useSoundStore(state => state.sounds);
 
   return useMemo(() => {
@@ -28,6 +29,8 @@ export function useMixSummary() {
       parts.push(parts.length ? label.toLowerCase() : label);
     }
 
+    if (sleepAid) parts.push(parts.length ? 'sleep aid' : 'Sleep aid');
+
     const selected = soundCatalog.categories
       .flatMap(category => category.sounds)
       .filter(sound => sounds[sound.id]?.isSelected);
@@ -39,5 +42,5 @@ export function useMixSummary() {
     if (parts.length === 1) return parts[0];
 
     return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
-  }, [soundscapeId, noise, sounds]);
+  }, [soundscapeId, noise, sleepAid, sounds]);
 }
