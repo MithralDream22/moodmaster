@@ -70,6 +70,7 @@
     border-radius: 50%;
     filter: blur(26px);
     opacity: 0.9;
+    will-change: transform;
   }
 }
 
@@ -318,7 +319,9 @@
   opacity: 0.55;
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* Phones: keep the colour field still; moving blurred layers costs
+   battery and CPU that the audio needs more. */
+@media (pointer: coarse), (prefers-reduced-motion: reduce) {
   .live .blobA,
   .live .blobB,
   .live .blobC {

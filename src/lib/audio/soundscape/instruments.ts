@@ -8,8 +8,24 @@ import type { ToneTimbre } from './definitions';
 
 export interface Synth {
   ctx: AudioContext;
+  /** Phones: fewer oscillators and filters per note */
+  light: boolean;
   track: (node: AudioScheduledSourceNode) => void;
   waves: { soft: PeriodicWave; warm: PeriodicWave };
+}
+
+/**
+ * A biquad whose parameters update once per 128-sample block instead of
+ * every sample. Sweeps and LFOs sound the same, but filters under automation
+ * cost far less, which matters on phones.
+ */
+export function createFilter(ctx: BaseAudioContext) {
+  const filter = ctx.createBiquadFilter();
+  filter.frequency.automationRate = 'k-rate';
+  filter.Q.automationRate = 'k-rate';
+  filter.gain.automationRate = 'k-rate';
+  filter.detune.automationRate = 'k-rate';
+  return filter;
 }
 
 export const mtof = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
@@ -63,7 +79,7 @@ export function padVoice(
   const frequency = mtof(midi);
 
   const gain = ctx.createGain();
-  const filter = ctx.createBiquadFilter();
+  const filter = createFilter(ctx);
   const panner = ctx.createStereoPanner();
   const lfo = ctx.createOscillator();
   const lfoDepth = ctx.createGain();
@@ -93,16 +109,19 @@ export function padVoice(
     return osc;
   });
 
-  // A quiet sine an octave down gives the pad body.
-  const sub = ctx.createOscillator();
-  const subGain = ctx.createGain();
-  sub.frequency.value = frequency / 2;
-  subGain.gain.value = 0.14;
-  sub.connect(subGain).connect(filter);
-
   filter.connect(gain).connect(panner).connect(out);
 
-  const sources = [...oscillators, sub, lfo];
+  const sources: Array<AudioScheduledSourceNode> = [...oscillators, lfo];
+
+  // A quiet sine an octave down gives the pad body (skipped on phones).
+  if (!synth.light) {
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.frequency.value = frequency / 2;
+    subGain.gain.value = 0.14;
+    sub.connect(subGain).connect(filter);
+    sources.push(sub);
+  }
   sources.forEach(source => {
     source.start(at);
     track(source);
@@ -127,7 +146,7 @@ export function bassVoice(
   const { ctx, track, waves } = synth;
 
   const osc = ctx.createOscillator();
-  const filter = ctx.createBiquadFilter();
+  const filter = createFilter(ctx);
   const gain = ctx.createGain();
 
   osc.setPeriodicWave(waves.soft);
@@ -160,7 +179,7 @@ export function drone(
 ): Sustained {
   const { ctx, track, waves } = synth;
   const gain = ctx.createGain();
-  const filter = ctx.createBiquadFilter();
+  const filter = createFilter(ctx);
 
   filter.type = 'lowpass';
   filter.frequency.value = 520;
@@ -298,7 +317,7 @@ function bowlTone(
     partialGain.gain.setTargetAtTime(0, at + 0.06, decay / (5 * (1 + index)));
     partialGain.connect(amp);
 
-    [-0.5, 0.5].forEach(offset => {
+    (synth.light ? [0] : [-0.5, 0.5]).forEach(offset => {
       const osc = ctx.createOscillator();
       osc.frequency.value = frequency * ratio + offset * beat;
       osc.connect(partialGain);
@@ -468,8 +487,10 @@ export function kick(
   track(osc);
   osc.onended = () => amp.disconnect();
 
+  if (synth.light) return;
+
   const click = noiseBurst(synth, at, 0.008);
-  const clickFilter = ctx.createBiquadFilter();
+  const clickFilter = createFilter(ctx);
   const clickGain = ctx.createGain();
   clickFilter.type = 'highpass';
   clickFilter.frequency.value = 2500;
@@ -489,8 +510,8 @@ export function hat(
   const { ctx } = synth;
   const length = open ? 0.28 : 0.05;
   const source = noiseBurst(synth, at, length);
-  const highpass = ctx.createBiquadFilter();
-  const band = ctx.createBiquadFilter();
+  const highpass = createFilter(ctx);
+  const band = createFilter(ctx);
   const amp = ctx.createGain();
   const panner = ctx.createStereoPanner();
 
@@ -503,6 +524,14 @@ export function hat(
 
   amp.gain.setValueAtTime(velocity * 1.8, at);
   amp.gain.setTargetAtTime(0, at + 0.002, length / 4);
+
+  if (synth.light) {
+    // One filter, no panning: much cheaper per hit.
+    highpass.frequency.value = 8000;
+    source.connect(highpass).connect(amp).connect(out);
+    source.onended = () => amp.disconnect();
+    return;
+  }
 
   source
     .connect(highpass)
@@ -521,7 +550,7 @@ export function clap(
   velocity: number,
 ) {
   const { ctx } = synth;
-  const filter = ctx.createBiquadFilter();
+  const filter = createFilter(ctx);
   const amp = ctx.createGain();
 
   filter.type = 'bandpass';
@@ -559,7 +588,7 @@ export function synthBass(
   const saw = ctx.createOscillator();
   const sub = ctx.createOscillator();
   const subGain = ctx.createGain();
-  const filter = ctx.createBiquadFilter();
+  const filter = createFilter(ctx);
   const amp = ctx.createGain();
   const f = mtof(midi);
 
@@ -603,7 +632,7 @@ export function pluck(
   pan: number,
 ) {
   const { ctx, track } = synth;
-  const filter = ctx.createBiquadFilter();
+  const filter = createFilter(ctx);
   const amp = ctx.createGain();
   const panner = ctx.createStereoPanner();
   const f = mtof(midi);
@@ -619,7 +648,7 @@ export function pluck(
 
   panner.pan.value = pan;
 
-  const oscillators = [-7, 7].map((detune, i) => {
+  const oscillators = (synth.light ? [0] : [-7, 7]).map((detune, i) => {
     const osc = ctx.createOscillator();
     osc.type = i === 0 ? 'sawtooth' : 'square';
     osc.frequency.value = f;

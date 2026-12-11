@@ -30,36 +30,51 @@ export function isAudioSupported() {
   );
 }
 
+function buildGraph(ctx: AudioContext) {
+  context = ctx;
+  masterGain = ctx.createGain();
+  masterGain.gain.value = masterVolume;
+  fadeGain = ctx.createGain();
+  limiter = ctx.createDynamicsCompressor();
+  analyser = ctx.createAnalyser();
+
+  // A gentle safety limiter: inaudible at normal levels, prevents clipping
+  // when many layers are stacked at full volume.
+  limiter.threshold.value = -4;
+  limiter.knee.value = 4;
+  limiter.ratio.value = 12;
+  limiter.attack.value = 0.005;
+  limiter.release.value = 0.3;
+
+  analyser.fftSize = 1024;
+  analyser.smoothingTimeConstant = 0.85;
+
+  masterGain.connect(fadeGain).connect(limiter).connect(ctx.destination);
+  limiter.connect(analyser);
+}
+
 export function getAudioGraph(): AudioGraph {
   if (!context || !masterGain || !analyser) {
-    context = new AudioContext({ latencyHint: 'playback' });
-
-    masterGain = context.createGain();
-    masterGain.gain.value = masterVolume;
-    fadeGain = context.createGain();
-    limiter = context.createDynamicsCompressor();
-    analyser = context.createAnalyser();
-
-    // A gentle safety limiter: inaudible at normal levels, prevents clipping
-    // when many layers are stacked at full volume.
-    limiter.threshold.value = -4;
-    limiter.knee.value = 4;
-    limiter.ratio.value = 12;
-    limiter.attack.value = 0.005;
-    limiter.release.value = 0.3;
-
-    analyser.fftSize = 1024;
-    analyser.smoothingTimeConstant = 0.85;
-
-    masterGain.connect(fadeGain).connect(limiter).connect(context.destination);
-    limiter.connect(analyser);
+    buildGraph(new AudioContext({ latencyHint: 'playback' }));
 
     if (window.navigator.audioSession) {
       window.navigator.audioSession.type = 'playback';
     }
   }
 
-  return { analyser, ctx: context, input: masterGain };
+  return {
+    analyser: analyser as AnalyserNode,
+    ctx: context as AudioContext,
+    input: masterGain as GainNode,
+  };
+}
+
+/**
+ * Benchmarks only: route the engine through an OfflineAudioContext so its
+ * processing cost can be measured faster than real time.
+ */
+export function useContextForBenchmark(ctx: OfflineAudioContext) {
+  buildGraph(ctx as unknown as AudioContext);
 }
 
 export function hasAudioGraph() {
@@ -133,5 +148,6 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
   // Handy for inspecting levels from the dev console.
   (window as unknown as Record<string, unknown>).__moodistAudio = {
     getAudioGraph,
+    useContextForBenchmark,
   };
 }

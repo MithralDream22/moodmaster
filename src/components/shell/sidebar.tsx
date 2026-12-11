@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { getAssetPath } from '@/helpers/path';
 import {
   TbBookmark,
@@ -8,6 +9,7 @@ import {
   TbNotes,
   TbSparkles,
   TbWaveSine,
+  TbX,
 } from 'react-icons/tb/index';
 
 import { sounds as soundCatalog } from '@/data/sounds';
@@ -22,7 +24,11 @@ import styles from './sidebar.module.css';
 export type View = 'soundscapes' | 'noise' | 'sounds' | 'sleep-aid';
 
 interface SidebarProps {
+  /** Close the drawer (phones); no-op on larger screens */
+  onClose?: () => void;
   onNavigate: (view: View, category?: string) => void;
+  /** Drawer state on phones */
+  open?: boolean;
   view: View;
 }
 
@@ -33,7 +39,24 @@ const tools = [
   { icon: <TbLungs />, label: 'Breathing', name: 'breathing' },
 ];
 
-export function Sidebar({ onNavigate, view }: SidebarProps) {
+export function Sidebar({
+  onClose,
+  onNavigate: navigate,
+  open = false,
+  view,
+}: SidebarProps) {
+  const navRef = useRef<HTMLElement>(null);
+
+  const onNavigate = (next: View, category?: string) => {
+    navigate(next, category);
+    onClose?.();
+  };
+
+  // Move focus into the drawer when it opens on a phone.
+  useEffect(() => {
+    if (open) navRef.current?.querySelector<HTMLElement>('button')?.focus();
+  }, [open]);
+
   const soundscapeId = useSoundStore(state => state.soundscape.id);
   const noiseOn = useSoundStore(state => state.noise.isSelected);
   const sleepAidOn = useSoundStore(state => state.sleepAid.isSelected);
@@ -47,10 +70,23 @@ export function Sidebar({ onNavigate, view }: SidebarProps) {
   const selectedSounds = Object.values(sounds).filter(s => s.isSelected).length;
 
   return (
-    <nav aria-label="Main" className={styles.sidebar}>
+    <nav
+      aria-label="Main"
+      className={cn(styles.sidebar, open && styles.open)}
+      id="main-navigation"
+      ref={navRef}
+    >
       <div className={styles.brand}>
         <img alt="" height={26} src={getAssetPath('/logo.svg')} width={26} />
         <span>Moodist</span>
+        <button
+          aria-label="Close navigation"
+          className={styles.close}
+          type="button"
+          onClick={onClose}
+        >
+          <TbX />
+        </button>
       </div>
 
       <ul className={styles.primary}>
@@ -153,7 +189,10 @@ export function Sidebar({ onNavigate, view }: SidebarProps) {
             <button
               className={styles.item}
               type="button"
-              onClick={() => dispatch(OPEN_MODAL, { name: tool.name })}
+              onClick={() => {
+                onClose?.();
+                dispatch(OPEN_MODAL, { name: tool.name });
+              }}
             >
               {tool.icon}
               <span>{tool.label}</span>

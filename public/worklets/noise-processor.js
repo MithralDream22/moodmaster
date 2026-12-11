@@ -15,11 +15,29 @@
 
 const CROSSFADE_SAMPLES = 4096; // ~85 ms
 
+/** Indices of sections that actually do something (identity ones are skipped). */
+function activeSections(coefficients) {
+  const active = [];
+  for (let i = 0; i < coefficients.length / 5; i++) {
+    const k = i * 5;
+    const identity =
+      coefficients[k] === 1 &&
+      coefficients[k + 1] === 0 &&
+      coefficients[k + 2] === 0 &&
+      coefficients[k + 3] === 0 &&
+      coefficients[k + 4] === 0;
+    if (!identity) active.push(i);
+  }
+  return Int32Array.from(active);
+}
+
 function createBank(sections, gain) {
   const count = sections.length / 5;
+  const coefficients = Float64Array.from(sections);
 
   return {
-    coefficients: Float64Array.from(sections),
+    active: activeSections(coefficients),
+    coefficients,
     count,
     gain,
     state: [new Float64Array(count * 2), new Float64Array(count * 2)],
@@ -30,8 +48,10 @@ function createBank(sections, gain) {
 function runBank(bank, x, channel) {
   const c = bank.coefficients;
   const s = bank.state[channel];
+  const active = bank.active;
 
-  for (let i = 0; i < bank.count; i++) {
+  for (let n = 0; n < active.length; n++) {
+    const i = active[n];
     const k = i * 5;
     const j = i * 2;
     // Transposed direct form II
@@ -75,6 +95,7 @@ class NoiseProcessor extends AudioWorkletProcessor {
           if (!this.previous) this.fade = 1;
         } else {
           this.bank.coefficients = Float64Array.from(sections);
+          this.bank.active = activeSections(this.bank.coefficients);
           if (typeof gain === 'number') this.bank.targetGain = gain;
         }
       } else if (this.bank && typeof gain === 'number') {

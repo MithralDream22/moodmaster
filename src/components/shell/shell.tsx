@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { TbSearch } from 'react-icons/tb/index';
+import { TbMenu2, TbSearch } from 'react-icons/tb/index';
 
 import { Sidebar, type View } from './sidebar';
 import { BottomNav } from './bottom-nav';
@@ -46,6 +46,20 @@ export function Shell() {
   const [view, setViewState] = useState<View>('soundscapes');
   const [category, setCategory] = useState<string | null>(null);
   const [mixerOpen, setMixerOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
+
+  // Escape closes whichever drawer is open.
+  useEffect(() => {
+    if (!navOpen && !mixerOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setNavOpen(false);
+        setMixerOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [navOpen, mixerOpen]);
 
   useEffect(() => {
     const saved = localStorage.getItem(VIEW_KEY);
@@ -68,10 +82,28 @@ export function Shell() {
 
   return (
     <div className={styles.shell}>
-      <Sidebar view={view} onNavigate={setView} />
+      <Sidebar
+        open={navOpen}
+        view={view}
+        onClose={() => setNavOpen(false)}
+        onNavigate={setView}
+      />
 
       <main className={styles.main}>
         <header className={styles.topbar}>
+          <button
+            aria-controls="main-navigation"
+            aria-expanded={navOpen}
+            aria-label="Open navigation"
+            className={styles.navButton}
+            type="button"
+            onClick={() => {
+              setMixerOpen(false);
+              setNavOpen(true);
+            }}
+          >
+            <TbMenu2 />
+          </button>
           <div className={styles.heading}>
             <h1>{VIEWS[view].title}</h1>
             <p>{VIEWS[view].description}</p>
@@ -106,17 +138,25 @@ export function Shell() {
         <Mixer onClose={() => setMixerOpen(false)} onNavigate={setView} />
       </aside>
 
-      {mixerOpen && (
+      {(mixerOpen || navOpen) && (
         <button
-          aria-label="Close mixer"
+          aria-label={navOpen ? 'Close navigation' : 'Close mixer'}
           className={styles.scrim}
           type="button"
-          onClick={() => setMixerOpen(false)}
+          onClick={() => {
+            setMixerOpen(false);
+            setNavOpen(false);
+          }}
         />
       )}
 
       <div className={styles.mobileDock}>
-        <NowPlayingBar onOpen={() => setMixerOpen(true)} />
+        <NowPlayingBar
+          onOpen={() => {
+            setNavOpen(false);
+            setMixerOpen(true);
+          }}
+        />
         <BottomNav view={view} onNavigate={setView} />
       </div>
     </div>

@@ -18,6 +18,7 @@ import {
 } from '@/lib/audio/context';
 import { SampleVoice } from '@/lib/audio/sample-voice';
 import { getNoiseVoice, getSoundscapePlayer } from '@/lib/audio/players';
+import { prefersLightEngine } from '@/lib/audio/performance';
 import { SleepTimerRunner } from './sleep-timer-runner';
 
 /**
@@ -91,7 +92,12 @@ function NoisePlayer() {
 function SoundscapePlayer() {
   const soundscape = useSoundStore(state => state.soundscape);
   const isPlaying = useSoundStore(state => state.isPlaying);
+  const quality = useSettingsStore(state => state.audioQuality);
   const active = Boolean(soundscape.id) && isPlaying;
+
+  useEffect(() => {
+    getSoundscapePlayer().setLight(prefersLightEngine(quality));
+  }, [quality]);
 
   useEffect(() => {
     const player = getSoundscapePlayer();
