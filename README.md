@@ -1,94 +1,104 @@
-<div align="center">
-  <img src="/assets/banner.png" alt="Moodist Logo Banner" />
-  <h2>Moodist 🌲</h2>
-  <p>Ambient sounds for focus and calm.</p>
-  <a href="https://moodist.mvze.net">Visit <strong>Moodist</strong></a> | <a href="https://buymeacoffee.com/remvze">Buy Me a Coffee</a>
-  <br/><br/>
-  <div>
-    <a href="https://gitviews.com/">
-      <img src="https://gitviews.com/repo/remvze/moodist.svg" alt="Repo Views" />
-    </a>
-  </div>
-</div>
+# Moodmaster
+
+A fork of [Moodist](https://github.com/remvze/moodist) by [MAZE (remvze)](https://github.com/remvze), reworked to take as much friction as possible out of using it.
+
+**Use it:** <https://mithraldream22.github.io/moodmaster/>. In Chrome or Edge you can install it as an app from the address bar, on desktop or Android.
 
 ---
 
-## Features
+## Why this fork exists
 
-- 84 curated ambient sounds you can layer into custom soundscapes.
-- Smooth fade transitions on play/stop and sleep timer shutdown.
-- Shareable mixes via URL with one-click import.
-- Presets to save, rename, delete, and instantly reapply mixes.
-- Built-in binaural beat and isochronic tone generators.
-- Built-in breathing exercise, Pomodoro, countdown, todo, and notepad tools.
-- Installable PWA with offline caching.
-- Open-source and self-hostable with Docker.
-- And much more!
+This fork is purely a utility. It isn't a product, a brand or a business, and it has no accounts or analytics.
 
-### Generative layers (this fork)
+Its one goal is to make the interface get out of the way. Friction that's a small annoyance for most people can stop someone who is struggling with their mental health or living with ADHD, and small obstacles add up much faster than they seem to. Scrolling to find a control, a modal in the way, a loop you can hear repeating, a sudden jump in volume, or a setting that resets every time can each be enough to end a session before it starts.
 
-- **Soundscapes**: six generative soundscapes (Focus, Deep Focus, Study, Relax, Meditate, Sleep) synthesized live with Web Audio. Harmony, melody and rhythm are generated continuously, so nothing repeats. They follow the time of day (brighter and busier by day, darker and sparser at night), and Sleep winds down over its first 30 minutes. Density and tone are adjustable.
-- **Noise generator**: procedural noise in any colour from deep brown (−12 dB/oct) to violet (+6 dB/oct) and beyond, with presets (brown, pink, grey, white, blue, violet, soft violet, violet band), low/high cut, equal-loudness (grey) shaping and stereo width. Generated in an AudioWorklet, so it never loops. Levels are loudness-matched across colours.
-- **Tinnitus tuning**: a matching tone to find your tinnitus pitch, then a notch or boost around it. The tuning is kept when you switch colours.
-- **Anti-repetition for samples**: per-sound *Drift* (slight pitch/speed wander), *Gaps* (random silence between repeats, with a fresh pitch offset each time), *Wander* (slow stereo movement) alongside *Swell*. Loops also start at a random point. Settings stay with the sound.
-- **Deep Focus beats**: synthesized electronic grooves in three styles (Minimal, Arpeggio, Downtempo, or off) with a gentle sidechain pump, bar-aligned harmony, a tempo-synced delay and arrangement changes every 8 bars. Tempo is adjustable from 56 to 140 bpm (Focus and Study pulses too).
-- **Breathing**: a box-breathing timer modelled on [cosmoslab58/box-breathing](https://github.com/cosmoslab58/box-breathing) (MIT). A dot travels the box one side per phase, leaving a trail, while an inner square swells and shrinks with the breath. Presets (Box 4-4-4-4 by default, Long box, 4-7-8, Coherent), per-phase lengths, session length, get-ready countdown, tick/beep/voice counts, chime or spoken phase cues, and optional vibration.
-- **Sleep timer in the mixer**: quick lengths (15 min to 2 h or a custom length), a live countdown with +15 min and cancel, and a 10-second fade so playback is silent exactly when the timer ends.
-- **Sleep aid**: a talking voice in the background from your own list of YouTube videos (audiobooks, readings, slow commentary). Each time it's added to a mix, a video starts at a random point between 10% and 79% of its length, fades in, follows play/pause and the sleep timer, and moves on to another video when it ends. Add videos by pasting any YouTube link; ones YouTube refuses to embed are skipped. It uses YouTube's official embedded player (shown in the mixer), so YouTube's own ad rules apply; YouTube Premium removes ads when you're signed in to YouTube in the same browser.
-- **Mixer layout**: sidebar navigation, a persistent mixer with every active layer, master volume, save/share/shuffle/clear. On narrower screens the mixer becomes a drawer with a now-playing bar; on phones navigation moves to a bottom bar.
+Every change here was judged against a few rules:
 
-All audio runs through one shared graph (`src/lib/audio/`) with a master gain, a sleep-timer fade stage and a soft limiter.
+- **One tap to start.** Pick a soundscape, a noise colour or a sound, and it plays.
+- **Everything in one place.** Every active layer has its own controls in the mixer, which is always visible on desktop.
+- **Nothing that nags.** No audible loops where they can be avoided, no abrupt starts or stops, and settings that stick.
+- **Works on a phone.** The layout adapts, and the audio engine is light enough for Android.
 
-## Self-Hosting
+## What changed compared to Moodist
 
-### 1. Run with Docker
+### New sound layers
+
+- **Generative soundscapes**, in the spirit of Endel: Focus, Deep Focus, Study, Relax, Meditate and Sleep. They're synthesized live in the browser, so they never loop. They follow the time of day (brighter and busier by day, darker and sparser at night), and Sleep winds down over its first 30 minutes. Density, tone and tempo are adjustable.
+- **Deep Focus beats**: soft electronic grooves in three styles (Minimal, Arpeggio, Downtempo) with an adjustable tempo of 56–140 bpm, or off for the drone alone.
+- **Noise generator** in place of short noise loops: any colour from deep brown to violet, with presets including soft violet and violet band. It never loops and is volume-matched across colours. Adjustable low and high cut, equal-loudness (grey) shaping and stereo width.
+- **Tinnitus tuning**: a quiet matching tone to find your tinnitus pitch, then a notch or a boost in the noise around it. Your tuning is kept when you change colour.
+- **Sleep aid**: a calm voice in the background from your own list of YouTube videos (audiobooks, readings, slow commentary). Each time you add it, a video starts at a random point between 10% and 79% of its length, fades in, and hands over to another video when it ends.
+
+### Less repetition in recorded sounds
+
+Each sound now has four variation options, and its settings stay with that sound:
+- **Swell** (from Moodist): a slow rise and fall in volume.
+- **Drift:** a very slight wander in pitch and speed.
+- **Gaps:** a random pause between repeats, good for birds, chimes or bubbles.
+- **Wander:** slow movement across the stereo field.
+
+Loops also start at a random point each time.
+
+### Interface
+
+- **Opens straight into the player.** The landing page is gone.
+- **Sidebar and mixer:** navigation and tools sit in a sidebar, and a persistent mixer on the right holds everything playing. It has master volume, per-layer controls, the sleep timer, and save, share, shuffle and clear.
+- **Phones:** the sidebar becomes a left drawer and the mixer a bottom drawer with a now-playing bar. There's also a bottom navigation bar.
+- **Sleep timer:** set it from inside the mixer (15 min to 2 h, or a custom length), with a live countdown, +15 min and cancel. It fades out so playback is silent exactly at zero.
+- **Breathing:** rebuilt around the box visual from [Box Breathing](https://github.com/cosmoslab58/box-breathing). A dot travels the square one side per phase while an inner square swells and shrinks with the breath. Box 4-4-4-4 is the default, and Long box, 4-7-8 and Coherent are available. Optional ticks, chimes, voice cues and vibration.
+- **Presets and share links** include the soundscape, noise and sleep aid settings.
+
+### Under the hood
+
+- All audio runs through one shared Web Audio graph (`src/lib/audio/`) with master volume, a sleep-timer fade and a soft limiter, replacing Howler for ambient playback.
+- A light engine for phones and tablets keeps soundscapes from stuttering: a cheaper reverb and fewer voices, at the same volume. You can change it in Settings → Soundscape quality.
+- The site deploys automatically to GitHub Pages on every push to `main`.
+
+### Kept from Moodist
+
+The library of recorded sounds, favourites, presets, shareable mixes, the binaural and isochronic generators, Pomodoro, countdown, to-do list, notepad, lofi and radio players, offline support, and self-hosting.
+
+## Running it yourself
 
 ```bash
-docker run -d \
-  --name moodist \
-  -p 8080:8080 \
-  ghcr.io/remvze/moodist:latest
+pnpm install
+pnpm dev          # http://localhost:4321
+pnpm build        # static site in dist/
 ```
 
-The open:
-
-```
-http://localhost:8080
-```
-
-### 2. Run with Docker Compose
-
-A `docker-compose.yml` is included at the project root.
-
-Run:
+To build for a sub-path, as GitHub Pages needs, set `BASE_PATH`:
 
 ```bash
-docker compose up -d
+BASE_PATH=/moodmaster/ pnpm build
 ```
 
-Then open:
+For Docker, note that `docker-compose.yml` and the published image `ghcr.io/remvze/moodist` are the **original Moodist**, not this fork. To run this fork, build the image yourself:
 
+```bash
+docker build -t moodmaster .
+docker run -d --name moodmaster -p 8080:8080 moodmaster
 ```
-http://localhost:8080
-```
 
-## Contributing
+## Credit and supporting the original authors
 
-Please check [CONTRIBUTING.md](CONTRIBUTING.md) file.
+This fork exists because other people built something good and shared it. If it helps you, please consider supporting them directly.
 
-## Support Moodist
+- **[Moodist](https://github.com/remvze/moodist)** by MAZE (remvze) is the app this fork is built on: its sound library, tools and the original idea. You can [buy them a coffee](https://buymeacoffee.com/remvze) and star the [original repository](https://github.com/remvze/moodist). The original is at [moodist.mvze.net](https://moodist.mvze.net).
+- **[Box Breathing](https://github.com/cosmoslab58/box-breathing)** by Nathan Crosty (cosmoslab58) is the model for the breathing tool's design; it was reimplemented here for the web, not copied. It's a lightweight, ad-free Android app worth having on its own. Its author welcomes, but never expects, a [donation via PayPal](https://www.paypal.com/donate/?business=nathancrosty%40gmail.com&item_name=Box+Breathing&currency_code=USD).
+- **Sleep aid videos.** The default videos are by [Niccyan](https://www.youtube.com/watch?v=fDAnmujWlsM) and [pannenkoek2012](https://www.youtube.com/watch?v=vgDRSQnd8yw). Watching, liking or subscribing on YouTube supports them and anyone else whose videos you add.
+- **Recorded sounds** come from the creators credited in the original project, under the licences listed below.
 
-Please give a star if you liked this project.
+## A note on health
 
-You can also [Buy Me a Coffee](https://buymeacoffee.com/remvze) to help me maintain Moodist.
+This is a tool for focus and relaxation, not a medical device. The tinnitus tuning and noise colours aren't a treatment; if you're working with an audiologist, ask which approach suits you. When doing breathing exercises, breathe gently, stop if you feel dizzy, and never practise them while driving or in water.
 
-## License
+## Licence
 
-This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+MIT, as in the original project. The copyright notice for MAZE is kept in [LICENSE](LICENSE). Box Breathing is also MIT-licensed.
 
-### Third-Party Assets
+### Third-party assets
 
-Some sounds used in this project are sourced from third-party providers and **are subject to different licenses**:
+Some sounds come from third-party providers and **are subject to different licences**:
 
-- Sounds licensed under the **Pixabay Content License**: [Pixabay Content License](https://pixabay.com/service/license-summary/)
-- Sounds licensed under **CC0**: [Creative Commons Zero License](https://creativecommons.org/publicdomain/zero/1.0/)
+- Sounds under the [Pixabay Content License](https://pixabay.com/service/license-summary/)
+- Sounds under [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
