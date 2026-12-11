@@ -34,7 +34,6 @@
 @keyframes breathe {
   50% {
     transform: scale(0.88);
-    filter: saturate(1.25);
   }
 }
 

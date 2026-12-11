@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
-import { IoMenu, IoClose } from 'react-icons/io5/index';
+import { IoClose, IoEllipsisHorizontal } from 'react-icons/io5/index';
 import { DropdownMenu } from 'radix-ui';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { AnimatePresence, motion } from 'motion/react';
@@ -135,8 +135,11 @@ export function Menu() {
           onOpenChange={o => setIsOpen(o)}
         >
           <DropdownMenu.Trigger asChild>
-            <button aria-label="Menu" className={styles.menuButton}>
-              {isOpen ? <IoClose /> : <IoMenu />}
+            <button
+              aria-label="More tools and settings"
+              className={styles.menuButton}
+            >
+              {isOpen ? <IoClose /> : <IoEllipsisHorizontal />}
             </button>
           </DropdownMenu.Trigger>
 

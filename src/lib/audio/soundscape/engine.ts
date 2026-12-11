@@ -21,9 +21,11 @@ import {
   type SoundscapeDefinition,
   type TextureType,
 } from './definitions';
+import { createFdnReverb, type Reverb } from './reverb';
 import {
   bassVoice,
   clap,
+  createFilter,
   drone,
   getImpulse,
   getNoiseBuffer,
@@ -134,7 +136,7 @@ function euclid(hits: number, steps: number, rotation: number) {
 
 /* ===================================================================== */
 
-class SoundscapeInstance {
+export class SoundscapeInstance {
   private readonly synth: Synth;
   private readonly output: GainNode;
   private readonly level: GainNode;
@@ -199,16 +201,22 @@ class SoundscapeInstance {
   } | null = null;
 
   private stopped = false;
+  private fdn: Reverb | null = null;
+  private lastToneTarget = 0;
+  private lastLevelTarget = 1;
 
   constructor(
     private readonly def: SoundscapeDefinition,
     private settings: SoundscapeSettings,
     destination: AudioNode,
+    /** Phones: algorithmic reverb instead of convolution */
+    light = false,
   ) {
     const { ctx } = getAudioGraph();
 
     this.synth = {
       ctx,
+      light,
       track: node => {
         this.sources.add(node);
         node.addEventListener('ended', () => this.sources.delete(node));
@@ -226,23 +234,30 @@ class SoundscapeInstance {
     this.level = ctx.createGain();
     this.level.connect(this.output);
 
-    this.tone = ctx.createBiquadFilter();
+    this.tone = createFilter(ctx);
     this.tone.type = 'lowpass';
     this.tone.Q.value = 0.4;
     this.tone.frequency.value = this.toneCutoff();
+    this.lastToneTarget = this.tone.frequency.value;
     this.tone.connect(this.level);
 
     this.sum = ctx.createGain();
     this.sum.connect(this.tone);
 
     // Space: convolution reverb + ping-pong delay
-    const reverb = ctx.createConvolver();
-    reverb.buffer = getImpulse(ctx, def.reverb.decay);
     this.reverbSend = ctx.createGain();
     this.reverbSend.gain.value = 1;
     const reverbReturn = ctx.createGain();
     reverbReturn.gain.value = def.reverb.mix * 1.6;
-    this.reverbSend.connect(reverb).connect(reverbReturn).connect(this.sum);
+    if (light) {
+      this.fdn = createFdnReverb(ctx, def.reverb.decay);
+      this.reverbSend.connect(this.fdn.input);
+      this.fdn.output.connect(reverbReturn).connect(this.sum);
+    } else {
+      const reverb = ctx.createConvolver();
+      reverb.buffer = getImpulse(ctx, def.reverb.decay);
+      this.reverbSend.connect(reverb).connect(reverbReturn).connect(this.sum);
+    }
 
     this.delaySend = ctx.createGain();
     this.createDelay(ctx, this.delaySend, this.sum, this.reverbSend);
@@ -314,7 +329,7 @@ class SoundscapeInstance {
     const right = ctx.createDelay(4);
     const feedbackL = ctx.createGain();
     const feedbackR = ctx.createGain();
-    const damp = ctx.createBiquadFilter();
+    const damp = createFilter(ctx);
     const merger = ctx.createChannelMerger(2);
     const wet = ctx.createGain();
 
@@ -420,11 +435,21 @@ class SoundscapeInstance {
   private applyModulation(timeConstant = 3) {
     const { ctx } = this.synth;
 
-    rampParam(this.tone.frequency, this.toneCutoff(), ctx, timeConstant);
+    // Only touch the parameters when the target actually moved, so they are
+    // not kept under constant automation.
+    const tone = this.toneCutoff();
+    if (Math.abs(tone - this.lastToneTarget) > this.lastToneTarget * 0.01) {
+      this.lastToneTarget = tone;
+      rampParam(this.tone.frequency, tone, ctx, timeConstant);
+    }
 
     const wind = this.windDown();
     if (wind !== null) {
-      rampParam(this.level.gain, 0.7 + 0.3 * wind, ctx, timeConstant);
+      const level = 0.7 + 0.3 * wind;
+      if (Math.abs(level - this.lastLevelTarget) > 0.005) {
+        this.lastLevelTarget = level;
+        rampParam(this.level.gain, level, ctx, timeConstant);
+      }
     }
   }
 
@@ -488,12 +513,14 @@ class SoundscapeInstance {
       }
     });
     this.sources.clear();
+    this.fdn?.stop();
     this.output.disconnect();
   }
 
   /* -------------------------------------------------------- scheduler */
 
-  private tick() {
+  /** Schedules everything due within the lookahead window. */
+  tick() {
     if (this.stopped) return;
 
     const { ctx } = this.synth;
@@ -983,7 +1010,7 @@ class SoundscapeInstance {
     const { ctx } = this.synth;
     const buffer = getNoiseBuffer(ctx);
     const source = ctx.createBufferSource();
-    const filter = ctx.createBiquadFilter();
+    const filter = createFilter(ctx);
     const gain = ctx.createGain();
 
     source.buffer = buffer;
@@ -1067,6 +1094,7 @@ export class SoundscapePlayer {
   private id: string | null = null;
   private settings: SoundscapeSettings = { ...DEFAULT_SOUNDSCAPE_SETTINGS };
   private volumeValue = 0.6;
+  private light = false;
   private wanted = false;
   private stopTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -1087,7 +1115,12 @@ export class SoundscapePlayer {
     if (!def || !this.volume) return;
 
     this.instance?.fadeOutAndStop(fadeSeconds);
-    this.instance = new SoundscapeInstance(def, this.settings, this.volume);
+    this.instance = new SoundscapeInstance(
+      def,
+      this.settings,
+      this.volume,
+      this.light,
+    );
     this.instance.start(fadeSeconds);
   }
 
@@ -1110,6 +1143,15 @@ export class SoundscapePlayer {
   setSettings(settings: SoundscapeSettings) {
     this.settings = { ...settings };
     this.instance?.setSettings(this.settings);
+  }
+
+  /** Switch between the full and the light (phone) engine. */
+  setLight(light: boolean) {
+    if (light === this.light) return;
+    this.light = light;
+
+    // Rebuild the running soundscape with a crossfade.
+    if (this.wanted && this.instance && this.volume) this.spawn(3);
   }
 
   setVolume(volume: number) {

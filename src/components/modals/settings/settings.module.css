@@ -39,3 +39,33 @@
   line-height: 1.4;
   color: var(--color-foreground-subtle);
 }
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 10px;
+  border: 1px solid var(--color-border-strong);
+
+  & button {
+    height: 36px;
+    font-size: var(--font-sm);
+    color: var(--color-foreground-subtle);
+    cursor: pointer;
+    background: none;
+    border: none;
+
+    &:not(:last-child) {
+      border-right: 1px solid var(--color-border-strong);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  & .selected {
+    color: var(--color-inverted-foreground);
+    background: var(--color-inverted-background);
+  }
+}
