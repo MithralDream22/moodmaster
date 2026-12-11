@@ -1,0 +1,118 @@
+name: Build Android app
+
+# Builds Moodmaster as a native Android app (Capacitor) and publishes the APK
+# as a GitHub release, so it can be downloaded and installed on a phone.
+on:
+  push:
+    branches: [main, 'android/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      HAS_SIGNING_SECRET: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the web app for Android
+        run: pnpm build
+        env:
+          CAPACITOR: '1'
+
+      - name: Copy it into the Android project
+        run: pnpm exec cap sync android
+
+      # Signing: a permanent key from repository secrets if one is set up;
+      # otherwise a key generated once and kept in the Actions cache, so
+      # builds can still update each other.
+      - name: Restore signing key
+        if: env.HAS_SIGNING_SECRET != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.moodmaster-signing
+          key: moodmaster-android-signing-v1
+
+      - name: Prepare signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p ~/.moodmaster-signing
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > ~/.moodmaster-signing/release.jks
+            printf '%s' "$KEYSTORE_PASSWORD" > ~/.moodmaster-signing/store-password
+            printf '%s' "${KEY_ALIAS:-moodmaster}" > ~/.moodmaster-signing/alias
+            printf '%s' "${KEY_PASSWORD:-$KEYSTORE_PASSWORD}" > ~/.moodmaster-signing/key-password
+            echo "Using the permanent signing key from repository secrets."
+          elif [ ! -f ~/.moodmaster-signing/release.jks ]; then
+            PASS=$(openssl rand -hex 24)
+            keytool -genkeypair -v -keystore ~/.moodmaster-signing/release.jks \
+              -alias moodmaster -keyalg RSA -keysize 4096 -validity 10000 \
+              -storepass "$PASS" -keypass "$PASS" \
+              -dname "CN=Moodmaster, O=Moodmaster"
+            printf '%s' "$PASS" > ~/.moodmaster-signing/store-password
+            printf '%s' "moodmaster" > ~/.moodmaster-signing/alias
+            printf '%s' "$PASS" > ~/.moodmaster-signing/key-password
+            echo "Generated a new signing key (kept in the Actions cache)."
+          else
+            echo "Reusing the cached signing key."
+          fi
+
+      - name: Build the APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease \
+            -PversionCode=${{ github.run_number }} \
+            -PversionName=1.0.${{ github.run_number }} \
+            -Pandroid.injected.signing.store.file=$HOME/.moodmaster-signing/release.jks \
+            -Pandroid.injected.signing.store.password="$(cat ~/.moodmaster-signing/store-password)" \
+            -Pandroid.injected.signing.key.alias="$(cat ~/.moodmaster-signing/alias)" \
+            -Pandroid.injected.signing.key.password="$(cat ~/.moodmaster-signing/key-password)"
+          cp app/build/outputs/apk/release/app-release.apk ../Moodmaster-${{ github.run_number }}.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-build-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: Moodmaster for Android (build ${{ github.run_number }})
+          make_latest: true
+          files: Moodmaster-${{ github.run_number }}.apk
+          body: |
+            Moodmaster as a native Android app, built from `${{ github.ref_name }}` (${{ github.sha }}).
+
+            **Install on your phone**
+            1. Open this page on the phone and tap **Moodmaster-${{ github.run_number }}.apk** below.
+            2. When Android asks, allow your browser to install unknown apps, then tap **Install**.
+            3. Newer builds install over older ones and keep your settings.
+
+            Everything (sounds included) is inside the app, so it works offline. Playback continues with the screen off; a notification lets you pause.

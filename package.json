@@ -22,6 +22,8 @@
   },
   "dependencies": {
     "@astrojs/react": "6.0.5",
+    "@capacitor/android": "9.1.1",
+    "@capacitor/core": "9.1.1",
     "@types/howler": "2.2.10",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
@@ -45,6 +47,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.16",
+    "@capacitor/cli": "9.1.1",
     "@commitlint/cli": "21.0.2",
     "@commitlint/config-conventional": "21.0.2",
     "autoprefixer": "10.5.0",
