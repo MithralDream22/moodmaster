@@ -6,6 +6,9 @@ import AstroPWA from '@vite-pwa/astro';
 // Served from a sub-path on GitHub Pages (e.g. /moodmaster/); '/' everywhere else.
 const base = (process.env.BASE_PATH || '/').replace(/\/?$/, '/');
 const site = process.env.SITE_URL || undefined;
+// Native Android build (Capacitor): assets ship inside the app, so the
+// offline service worker is not needed.
+const isNative = process.env.CAPACITOR === '1';
 
 export default defineConfig({
   base,
@@ -39,6 +42,7 @@ export default defineConfig({
   integrations: [
     react(),
     AstroPWA({
+      disable: isNative,
       manifest: {
         background_color: '#09090b',
         description: 'Ambient sounds for focus and calm.',

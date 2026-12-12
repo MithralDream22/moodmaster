@@ -20,6 +20,12 @@ import { SampleVoice } from '@/lib/audio/sample-voice';
 import { getNoiseVoice, getSoundscapePlayer } from '@/lib/audio/players';
 import { prefersLightEngine } from '@/lib/audio/performance';
 import { SleepTimerRunner } from './sleep-timer-runner';
+import {
+  onNotificationPause,
+  startBackgroundPlayback,
+  stopBackgroundPlayback,
+} from '@/lib/native';
+import { useMixSummary } from '@/components/mixer/summary';
 
 /**
  * Headless playback layer. Every audible thing is driven from the store
@@ -117,6 +123,24 @@ function SoundscapePlayer() {
   return null;
 }
 
+/** Android app: keep playing in the background while the mix plays. */
+function NativePlayback() {
+  const isPlaying = useSoundStore(state => state.isPlaying);
+  const noSelected = useSoundStore(state => state.noSelected());
+  const pause = useSoundStore(state => state.pause);
+  const summary = useMixSummary();
+  const active = isPlaying && !noSelected;
+
+  useEffect(() => {
+    if (active) startBackgroundPlayback(summary || 'Playing your mix');
+    else stopBackgroundPlayback();
+  }, [active, summary]);
+
+  useEffect(() => onNotificationPause(pause), [pause]);
+
+  return null;
+}
+
 export function AudioEngine() {
   const globalVolume = useSettingsStore(state => state.globalVolume);
   const lock = useSoundStore(state => state.lock);
@@ -178,6 +202,7 @@ export function AudioEngine() {
       <NoisePlayer />
       <SoundscapePlayer />
       <SleepTimerRunner />
+      <NativePlayback />
     </>
   );
 }

@@ -58,6 +58,14 @@ Loops also start at a random point each time.
 
 The library of recorded sounds, favourites, presets, shareable mixes, the binaural and isochronic generators, Pomodoro, countdown, to-do list, notepad, lofi and radio players, offline support, and self-hosting.
 
+## Android app
+
+Moodmaster is also built as a native Android app (Capacitor). It bundles all sounds, works offline, and keeps playing with the screen off. A notification lets you pause.
+
+- **Install:** open the [latest release](https://github.com/MithralDream22/moodmaster/releases/latest) on your phone, tap the `.apk` file, and allow your browser to install unknown apps when asked. Newer builds install over older ones.
+- **Builds** run on GitHub (`.github/workflows/android.yml`) on pushes to `android/*` branches, or by hand under Actions -> Build Android app -> Run workflow.
+- **Signing:** every update must be signed with the same key. Until a permanent key is stored as repository secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`), the workflow uses a key it generated and keeps in the Actions cache. GitHub drops that cache after 7 days without a build. Switching keys means uninstalling the app once, which clears its saved settings.
+
 ## Running it yourself
 
 ```bash
